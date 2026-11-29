@@ -410,6 +410,36 @@ public class InventoryUtils {
         return false;
     }
 
+    /** 统计背包内某物品的总数量（跨版本）。 */
+    public static int countItem(Inventory inventory, Item item) {
+        //#if MC >= 12005
+        return inventory.countItem(item);
+        //#else
+        //$$ int count = 0;
+        //$$ for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+        //$$     ItemStack stack = inventory.getItem(slot);
+        //$$     if (stack.is(item)) count += stack.getCount();
+        //$$ }
+        //$$ return count;
+        //#endif
+    }
+
+    /** 比较两个堆叠的物品与组件（旧版本退化为 item + tag 比较）。 */
+    public static boolean sameItemSameComponents(ItemStack first, ItemStack second) {
+        //#if MC >= 12005
+        return ItemStack.isSameItemSameComponents(first, second);
+        //#else
+        //$$ return ItemStack.matches(first, second);
+        //#endif
+    }
+
+    /** 同步当前选中的快捷栏槽位，用于已切换物品但未发送选中包的情况。 */
+    public static void syncSelectedHotbarSlot() {
+        if (client.player == null) return;
+        int slot = getSelectedSlot(client.player.getInventory());
+        PacketUtils.sendPacket(new ServerboundSetCarriedItemPacket(slot));
+    }
+
     private static int findItemInInventory(Inventory inventory, Item item) {
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             if (inventory.getItem(i).getItem().equals(item)) {

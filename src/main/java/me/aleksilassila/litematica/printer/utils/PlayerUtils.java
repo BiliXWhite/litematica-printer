@@ -52,6 +52,24 @@ public class PlayerUtils {
         return defaultRange;
     }
 
+    public static double getPlayerBlockInteractionRange(double defaultRange) {
+        //#if MC>=12005
+        if (client.player != null) {
+            return client.player.blockInteractionRange();
+        }
+        //#else
+        //$$ if (client.gameMode != null) {
+        //$$    return client.gameMode.getPickRange();
+        //$$ }
+        //#endif
+        return defaultRange;
+    }
+
+    public static double getPlayerBlockInteractionRange() {
+        boolean creative = client.gameMode != null && client.gameMode.getPlayerMode().isCreative();
+        return getPlayerBlockInteractionRange(creative ? 5.0F : 4.5F);
+    }
+
     public static boolean isWithinBlockInteractionRange(LocalPlayer player, BlockPos blockPos, double additionalRange) {
         double blockPosX = blockPos.getX();
         double blockPosY = blockPos.getY();

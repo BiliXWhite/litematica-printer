@@ -149,7 +149,42 @@ public abstract class Module extends ConfigUtils implements ScanTarget {
         // 远离工作区时提前退出，避免空跑卡顿
         if (needsAreaCheck() && !isPlayerRangeInWorkArea()) return;
 
+        // 模块自定义迭代源（如破基岩候选规划器），默认使用异步搜索队列
+        Iterable<BlockPos> customPositions = getCustomIterationPositions(box.get());
+        if (customPositions != null) {
+            drainCustomCandidates(customPositions, remainingExecs);
+            return;
+        }
+
         drainCandidates(remainingExecs);
+    }
+
+    /**
+     * 自定义迭代源。返回非 null 时跳过默认的异步搜索候选，由模块自行决定本轮候选。
+     */
+    @Nullable
+    protected Iterable<BlockPos> getCustomIterationPositions(PrinterBox box) {
+        return null;
+    }
+
+    /** 自定义候选是否允许执行（破基岩需要控制器准入）。 */
+    protected boolean canIterationBlockPos(BlockPos pos) {
+        return true;
+    }
+
+    private void drainCustomCandidates(Iterable<BlockPos> positions, int maxExecs) {
+        int execCount = 0;
+        for (BlockPos pos : positions) {
+            if (skipIteration.get() || ActionManager.INSTANCE.needWaitModifyLook) return;
+            if (maxExecs > 0 && execCount >= maxExecs) return;
+            if (pos == null) continue;
+            if (!isPosInConfiguredSelection(pos)) continue;
+            if (!PlayerUtils.canInteracted(pos)) continue;
+            if (!canProcessPos(pos) || isCorrectBlock(pos)) continue;
+            if (!canIterationBlockPos(pos)) continue;
+            executeIteration(pos, skipIteration);
+            execCount++;
+        }
     }
 
     // 每 tick 最多检查的候选位置数，时间限制被关闭时的兜底

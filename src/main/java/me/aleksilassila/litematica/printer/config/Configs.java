@@ -103,6 +103,11 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .range(0, 32)
                 .build();
 
+        // 是否额外校验玩家交互距离
+        public static final ConfigBoolean CHECK_PLAYER_INTERACTION_RANGE = booleanValue("checkPlayerInteractionRange")
+                .defaultValue(true)
+                .build();
+
         // 后台搜索线程数
         public static final ConfigInteger SEARCH_THREADS = integerValue("searchThreads")
                 .defaultValue(2)
@@ -179,6 +184,7 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 WORK_SWITCH,
                 WORK_RANGE,
                 ITERATION_TIME_LIMIT,
+                CHECK_PLAYER_INTERACTION_RANGE,
                 SEARCH_THREADS,
                 CLASSIFY_BY_BLOCK,
                 RENDER_HUD,
@@ -269,6 +275,12 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .defaultValue(false)
                 .build();
 
+        // 破基岩工具预留（0 = 不预留）
+        public static final ConfigInteger BREAK_TOOL_RESERVE = integerValue("breakToolReserve")
+                .defaultValue(0)
+                .range(0, 64)
+                .build();
+
         // 模式限制器
         public static final ConfigOptionList BREAK_LIMITER = optionList("breakLimiter")
                 .defaultValue(MiningFilterType.CUSTOM)
@@ -293,6 +305,7 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 BREAK_CHECK_HARDNESS,
                 BREAK_INSTANT_MINE,
+                BREAK_TOOL_RESERVE,
                 BREAK_USE_PACKET,
                 BREAK_INTERVAL,
                 BREAK_BLOCKS_PER_TICK,
@@ -615,8 +628,33 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .defaultValue(false)
                 .build();
 
+        // 破基岩开始间隔（刻）
+        public static final ConfigInteger BEDROCK_INTERVAL = integerValue("bedrockStartInterval")
+                .defaultValue(0)
+                .range(0, 20)
+                .build();
+
+        // 每刻破基岩数量
+        public static final ConfigInteger BEDROCK_BLOCKS_PER_TICK = integerValue("bedrockBlocksPerTick")
+                .defaultValue(6)
+                .range(1, 8)
+                .build();
+
+        // 允许侧面破基岩
+        public static final ConfigBoolean BEDROCK_ALLOW_SIDE = booleanValue("bedrockAllowSide")
+                .defaultValue(false)
+                .build();
+
+        // 额外目标方块白名单
+        public static final ConfigStringList BEDROCK_WHITELIST = stringListValue("bedrockWhitelist")
+                .build();
+
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                ENABLED
+                ENABLED,
+                BEDROCK_INTERVAL,
+                BEDROCK_BLOCKS_PER_TICK,
+                BEDROCK_ALLOW_SIDE,
+                BEDROCK_WHITELIST
         );
     }
 

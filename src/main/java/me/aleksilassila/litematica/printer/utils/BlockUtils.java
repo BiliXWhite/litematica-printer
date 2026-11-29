@@ -10,6 +10,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.*;
@@ -47,6 +48,10 @@ public class BlockUtils {
 
     public static Direction[] horizontalDirections =
             new Direction[] {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+
+    public static boolean canSupportCenter(LevelReader levelReader, BlockPos blockPos, Direction direction) {
+        return Block.canSupportCenter(levelReader, blockPos, direction);
+    }
 
     public static boolean isReplaceable(BlockState blockState) {
         //#if MC > 11902

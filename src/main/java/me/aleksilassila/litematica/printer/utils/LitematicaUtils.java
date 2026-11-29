@@ -158,6 +158,11 @@ public class LitematicaUtils {
         return new PrinterBox(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
+    /** 当前选区拆成的打印机盒列表，无选区时为空。 */
+    public static List<PrinterBox> getCurrentSelectionBoxes() {
+        return getSelectionBoxes(DataManager.getSelectionManager().getCurrentSelection());
+    }
+
     private static PrinterBox toPrinterBox(Box box) {
         if (box == null || box.getPos1() == null || box.getPos2() == null) {
             return null;
