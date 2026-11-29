@@ -43,6 +43,11 @@ public class IteratorManager {
     @Nullable
     private SelectionType lastSelectionType = null;
     @Nullable
+    private IterationOrderType lastIterationMode = null;
+    private boolean lastXIncrement = true;
+    private boolean lastYIncrement = true;
+    private boolean lastZIncrement = true;
+    @Nullable
     private PrinterBox lastBox;
 
     private boolean needsRebuild;
@@ -56,7 +61,7 @@ public class IteratorManager {
     /**
      * 根据玩家位置和配置重建 PrinterBox，返回是否需要重置扫描状态。
      */
-    public boolean tryBuildBox(LocalPlayer player, @Nullable Object selectionTypeObj) {
+    public boolean tryBuildBox(LocalPlayer player, @Nullable Object selectionTypeObj, boolean respectRenderLayer) {
         BlockPos eyeBP = new BlockPos(
                 (int) Math.round(player.getX()),
                 (int) Math.round(player.getEyeY()),
@@ -83,6 +88,11 @@ public class IteratorManager {
 
         SelectionType selectionType = selectionTypeObj instanceof SelectionType s ? s : null;
 
+        IterationOrderType iterationMode = (IterationOrderType) Configs.Core.ITERATION_ORDER.getOptionListValue();
+        boolean xIncrement = !Configs.Core.X_REVERSE.getBooleanValue();
+        boolean yIncrement = !Configs.Core.Y_REVERSE.getBooleanValue();
+        boolean zIncrement = !Configs.Core.Z_REVERSE.getBooleanValue();
+
         boolean needRebuild = this.box == null
                 || !this.box.equals(lastBox)
                 || lastEyePos == null
@@ -95,7 +105,11 @@ public class IteratorManager {
                 || layerBelow != lastLayerBelow
                 || layerAxis != lastLayerAxis
                 || layerMode != lastLayerMode
-                || selectionType != lastSelectionType;
+                || selectionType != lastSelectionType
+                || iterationMode != lastIterationMode
+                || xIncrement != lastXIncrement
+                || yIncrement != lastYIncrement
+                || zIncrement != lastZIncrement;
 
         if (needRebuild) {
             lastEyePos = eyeBP;
@@ -108,6 +122,10 @@ public class IteratorManager {
             lastLayerAxis = layerAxis;
             lastLayerMode = layerMode;
             lastSelectionType = selectionType;
+            lastIterationMode = iterationMode;
+            lastXIncrement = xIncrement;
+            lastYIncrement = yIncrement;
+            lastZIncrement = zIncrement;
 
             int minX = (int) Math.floor(player.getX() - effectiveRange);
             int maxX = (int) Math.ceil(player.getX() + effectiveRange);
@@ -116,14 +134,14 @@ public class IteratorManager {
             int minZ = (int) Math.floor(player.getZ() - effectiveRange);
             int maxZ = (int) Math.ceil(player.getZ() + effectiveRange);
 
-            // 层范围裁剪应对所有选区模式生效，而非仅限"可见层"模式
-            if (layerMode != LayerMode.ALL) {
+            // 只有投影/可见层相关的扫描受渲染层限制；选区挖掘、填充等直接使用选区
+            if (respectRenderLayer && layerMode != LayerMode.ALL) {
                 switch (layerMode) {
                     case SINGLE_LAYER -> {
                         switch (layerAxis) {
-                            case Y -> { minY = layerSingle; maxY = layerSingle; }
-                            case X -> { minX = layerSingle; maxX = layerSingle; }
-                            case Z -> { minZ = layerSingle; maxZ = layerSingle; }
+                            case Y -> { minY = Math.max(minY, layerSingle); maxY = Math.min(maxY, layerSingle); }
+                            case X -> { minX = Math.max(minX, layerSingle); maxX = Math.min(maxX, layerSingle); }
+                            case Z -> { minZ = Math.max(minZ, layerSingle); maxZ = Math.min(maxZ, layerSingle); }
                         }
                     }
                     case LAYER_RANGE -> {
@@ -161,10 +179,7 @@ public class IteratorManager {
             box = new PrinterBox(minX, minY, minZ, maxX, maxY, maxZ);
             lastBox = box;
 
-            box.iterationMode = (IterationOrderType) Configs.Core.ITERATION_ORDER.getOptionListValue();
-            box.xIncrement = !Configs.Core.X_REVERSE.getBooleanValue();
-            box.yIncrement = !Configs.Core.Y_REVERSE.getBooleanValue();
-            box.zIncrement = !Configs.Core.Z_REVERSE.getBooleanValue();
+            applyIterationConfig(box, iterationMode, xIncrement, yIncrement, zIncrement);
 
             cachedIterator = null;
             dirtyIterator = true;
@@ -173,8 +188,18 @@ public class IteratorManager {
             return true;
         }
 
+        // 盒子可复用，但遍历顺序/反向必须每 tick 重新应用，修改配置后立即生效
+        applyIterationConfig(box, iterationMode, xIncrement, yIncrement, zIncrement);
         this.needsRebuild = false;
         return false;
+    }
+
+    private static void applyIterationConfig(PrinterBox box, IterationOrderType mode,
+                                             boolean xIncrement, boolean yIncrement, boolean zIncrement) {
+        box.iterationMode = mode;
+        box.xIncrement = xIncrement;
+        box.yIncrement = yIncrement;
+        box.zIncrement = zIncrement;
     }
 
     public void markNeedsRebuild() {

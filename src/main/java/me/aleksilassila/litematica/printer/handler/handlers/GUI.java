@@ -46,6 +46,12 @@ public class GUI extends Module {
         return false;
     }
 
+    // HUD 进度跟随打印模块的渲染层范围
+    @Override
+    protected boolean shouldRespectRenderLayer() {
+        return true;
+    }
+
     // GUI 统计模块自行在主线程分批扫描，不参与异步搜索
     @Override
     public @Nullable SearchSpec buildSearchSpec() {

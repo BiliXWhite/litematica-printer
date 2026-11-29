@@ -105,8 +105,7 @@ public class BreakUtils {
 
     private boolean canWorkAt(BlockPos pos) {
         if (pos == null || !PlayerUtils.canInteracted(pos)) return false;
-        // 渲染层是扫描框的全局限制，切换层后必须立即丢弃旧目标。
-        if (!LitematicaUtils.isPositionWithinRange(pos)) return false;
+        // 渲染层只在模块声明需要时生效（由 selectionValidity 携带），选区模式不再被全局裁剪
         BooleanSupplier validity = this.selectionValidity;
         return validity == null || validity.getAsBoolean();
     }

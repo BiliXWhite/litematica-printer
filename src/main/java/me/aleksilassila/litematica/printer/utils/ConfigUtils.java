@@ -61,9 +61,15 @@ public class ConfigUtils {
 
     public static boolean isPositionInSelectionRange(@Nullable LocalPlayer player, @Nullable BlockPos pos,
                                                      @Nullable ConfigOptionList selectionConfig) {
+        return isPositionInSelectionRange(player, pos, selectionConfig, true);
+    }
+
+    public static boolean isPositionInSelectionRange(@Nullable LocalPlayer player, @Nullable BlockPos pos,
+                                                     @Nullable ConfigOptionList selectionConfig,
+                                                     boolean respectRenderLayer) {
         if (pos == null) return false;
-        // 渲染层在扫描框构建时对所有模块生效，因此异步候选也必须全局复查
-        if (!LitematicaUtils.isPositionWithinRange(pos)) return false;
+        // 渲染层只约束需要投影渲染范围的模式；选区挖掘/填充不应被渲染层裁剪
+        if (respectRenderLayer && !LitematicaUtils.isPositionWithinRange(pos)) return false;
         if (selectionConfig == null) return true;
         if (!(selectionConfig.getOptionListValue() instanceof SelectionType selectionType)) return true;
         return switch (selectionType) {

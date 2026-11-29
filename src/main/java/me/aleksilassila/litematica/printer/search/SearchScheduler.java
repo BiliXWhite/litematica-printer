@@ -123,7 +123,8 @@ public final class SearchScheduler {
             try {
                 inWorkspace = target.isInWorkspace(pos);
             } catch (Throwable throwable) {
-                inWorkspace = true;
+                // 工作区判定失败时必须按“不可做”处理，否则会在选区之外挖掘/填充
+                inWorkspace = false;
             }
             if (!inWorkspace) continue;
 
@@ -152,9 +153,10 @@ public final class SearchScheduler {
             origins[axis] = originSequence(min[axis], max[axis], inc[axis]);
         }
 
-        for (int o0 : origins[orderIdx[0]]) {
+        // 轴顺序表示“先变化”的轴在前，因此最内层循环使用 order[0]，与 PrinterBox 的迭代方向一致
+        for (int o2 : origins[orderIdx[2]]) {
             for (int o1 : origins[orderIdx[1]]) {
-                for (int o2 : origins[orderIdx[2]]) {
+                for (int o0 : origins[orderIdx[0]]) {
                     int[] origin = new int[3];
                     origin[orderIdx[0]] = o0;
                     origin[orderIdx[1]] = o1;

@@ -126,7 +126,7 @@ public abstract class Module extends ConfigUtils implements ScanTarget {
         }
 
         if (box == null) return;
-        if (iteratorManager.tryBuildBox(player, selectionType != null ? selectionType.getOptionListValue() : null)) {
+        if (iteratorManager.tryBuildBox(player, selectionType != null ? selectionType.getOptionListValue() : null, shouldRespectRenderLayer())) {
             box.set(iteratorManager.getBox());
             scanState = ScanState.RUNNING;
             waitingPos = null;
@@ -303,7 +303,16 @@ public abstract class Module extends ConfigUtils implements ScanTarget {
     }
 
     protected boolean isPosInConfiguredSelection(BlockPos pos) {
-        return ConfigUtils.isPositionInSelectionRange(mc == null ? null : mc.player, pos, selectionType);
+        return ConfigUtils.isPositionInSelectionRange(mc == null ? null : mc.player, pos, selectionType, shouldRespectRenderLayer());
+    }
+
+    /**
+     * 渲染层限制只用于需要投影渲染范围的扫描（打印、可见层选区、HUD 统计）。
+     * 选区挖掘、填充、排流体使用选区本身，否则渲染层会把工作区裁成一段错位的层级。
+     */
+    protected boolean shouldRespectRenderLayer() {
+        Object type = selectionType != null ? selectionType.getOptionListValue() : null;
+        return needSchematic || type == SelectionType.LITEMATICA_RENDER_LAYER;
     }
 
     private void executeCandidate(BlockPos pos, AtomicReference<Boolean> skipIteration) {
