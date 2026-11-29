@@ -49,11 +49,15 @@ public abstract class MixinConfigBase<T extends IConfigBase> implements IConfigB
 
     @Inject(method = "getComment", at = @At("HEAD"), cancellable = true)
     public void litematica_printer$getComment(CallbackInfoReturnable<String> cir) {
-        @Nullable String comment = null;
-        if (litematica_printer$translateCommentKey != null && !litematica_printer$translateCommentKey.isEmpty()) {
-            comment = StringUtils.getTranslatedOrFallback(litematica_printer$translateCommentKey, null);
+        boolean hasCommentKey = litematica_printer$translateCommentKey != null && !litematica_printer$translateCommentKey.isEmpty();
+        boolean hasNameKey = litematica_printer$translateNameKey != null && !litematica_printer$translateNameKey.isEmpty();
+        // 只接管本模组注册过翻译键的配置, 其余配置必须交还给 malilib 的原始实现,
+        // 否则其它模组(如 TweakerMore/Litematica)的注释会跳过翻译, 直接显示出原始翻译键
+        if (!hasCommentKey && !hasNameKey) {
+            return;
         }
-        if (comment == null && litematica_printer$translateNameKey != null && !litematica_printer$translateNameKey.isEmpty()) {
+        @Nullable String comment = hasCommentKey ? StringUtils.getTranslatedOrFallback(litematica_printer$translateCommentKey, null) : null;
+        if (comment == null && hasNameKey) {
             comment = StringUtils.getTranslatedOrFallback(litematica_printer$translateNameKey, null);
         }
         if (comment == null) {
