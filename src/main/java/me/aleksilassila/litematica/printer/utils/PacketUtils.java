@@ -58,6 +58,10 @@ public class PacketUtils {
 
     public static Packet<?> getFixedPacket(Packet<?> packet) {
         PlayerLook playerLook = ActionManager.INSTANCE.look;
+        if (NetworkUtils.shouldBypassQueuedLookOverride()) return packet;
+        if (NetworkUtils.getScopedLookOverride() != null) {
+            playerLook = NetworkUtils.getScopedLookOverride();
+        }
         if (!isMovePlayerPacket(packet) || playerLook == null) {
             return packet;
         }

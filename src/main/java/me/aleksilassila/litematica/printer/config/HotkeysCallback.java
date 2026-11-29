@@ -4,7 +4,6 @@ import me.aleksilassila.litematica.printer.gui.ConfigUi;
 import me.aleksilassila.litematica.printer.handler.ModuleManager;
 import me.aleksilassila.litematica.printer.printer.ActionManager;
 import me.aleksilassila.litematica.printer.utils.MessageUtils;
-import me.aleksilassila.litematica.printer.compat.BedrockCompat;
 import net.minecraft.client.Minecraft;
 
 // 按键与回调注册
@@ -59,24 +58,6 @@ public class HotkeysCallback {
             if (!b.getBooleanValue()) {
                 ModuleManager.PRINT.setWatingForWaterPos(null);
                 ActionManager.INSTANCE.clearQueue();
-                if (BedrockCompat.isAvailable()) {
-                    if (BedrockCompat.isWorking()) {
-                        BedrockCompat.setWorking(false);
-                        BedrockCompat.setFeatureEnable(true);
-                    }
-                }
-            }
-        });
-
-        // 切换基岩功能时，关闭破基岩
-        Configs.Bedrock.ENABLED.setValueChangeCallback(b -> {
-            if (!b.getBooleanValue()) {
-                if (BedrockCompat.isAvailable()) {
-                    if (BedrockCompat.isWorking()) {
-                        BedrockCompat.setWorking(false);
-                        BedrockCompat.setFeatureEnable(true);
-                    }
-                }
             }
         });
 

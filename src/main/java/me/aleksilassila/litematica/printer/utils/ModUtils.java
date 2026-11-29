@@ -32,22 +32,6 @@ public class ModUtils {
         return FabricLoader.getInstance().isModLoaded(modId);
     }
 
-    public static boolean isBedrockMinerLoaded() {
-        //#if MC >= 11900
-        return isLoadMod("bedrockminer");
-        //#else
-        //$$ return false;
-        //#endif
-    }
-
-    public static boolean isBlockMinerLoaded() {
-        //#if MC >= 11605
-        return isLoadMod("blockminer");
-        //#else
-        //$$ return false;
-        //#endif
-    }
-
     public static boolean isTweakerooLoaded() {
         return isLoadMod("tweakeroo");
     }
