@@ -70,18 +70,7 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
         HOTKEYS = ImmutableList.copyOf(hotkeys);
     }
 
-    public static ImmutableList<IConfigBase> All = ImmutableList.<IConfigBase>builder()
-            .addAll(Core.OPTIONS)
-            .addAll(Placement.OPTIONS)
-            .addAll(Break.OPTIONS)
-            .addAll(Hotkeys.OPTIONS)
-            .addAll(Print.OPTIONS)
-            .addAll(Mine.OPTIONS)
-            .addAll(Fill.OPTIONS)
-            .addAll(Fluid.OPTIONS)
-            .addAll(Bedrock.OPTIONS)
-            .addAll(Highlight.OPTIONS)
-            .build();
+    public static final ImmutableList<IConfigBase> All = OPTIONS;
 
     public static class Core {
         // 全局开关
@@ -180,26 +169,15 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .defaultValue(false)
                 .build();
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                WORK_SWITCH,
-                WORK_RANGE,
-                ITERATION_TIME_LIMIT,
-                CHECK_PLAYER_INTERACTION_RANGE,
-                SEARCH_THREADS,
-                CLASSIFY_BY_BLOCK,
-                RENDER_HUD,
-                MISSING_MATERIAL_HUD,
-                LAG_CHECK,
-                LAG_CHECK_MAX,
-                ITERATOR_SHAPE,
-                ITERATION_ORDER,
-                X_REVERSE,
-                Y_REVERSE,
-                Z_REVERSE,
-                AUTO_DISABLE_PRINTER,
-                UPDATE_CHECK,
-                DEBUG_OUTPUT
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.core.basic", WORK_SWITCH, WORK_RANGE, CHECK_PLAYER_INTERACTION_RANGE),
+                ConfigSection.labeled("section.core.iteration", ITERATOR_SHAPE, ITERATION_ORDER, X_REVERSE, Y_REVERSE, Z_REVERSE),
+                ConfigSection.labeled("section.core.performance", ITERATION_TIME_LIMIT, SEARCH_THREADS, CLASSIFY_BY_BLOCK, LAG_CHECK, LAG_CHECK_MAX),
+                ConfigSection.labeled("section.core.interface", RENDER_HUD, MISSING_MATERIAL_HUD, DEBUG_OUTPUT),
+                ConfigSection.labeled("section.core.other", AUTO_DISABLE_PRINTER, UPDATE_CHECK)
         );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
     }
 
     public static class Placement {
@@ -232,13 +210,12 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
             .defaultValue(true)
             .build();
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                PRINT_USE_PACKET,
-                PLACE_INTERVAL,
-                PLACE_BLOCKS_PER_TICK,
-                PLACE_COOLDOWN,
-                FALLING_CHECK
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.placement.speed", PLACE_INTERVAL, PLACE_BLOCKS_PER_TICK, PLACE_COOLDOWN),
+                ConfigSection.labeled("section.placement.behavior", PRINT_USE_PACKET, FALLING_CHECK)
         );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
     }
 
     public static class Break {
@@ -302,21 +279,13 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .setVisible(isBreakBlacklist)
                 .build();
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                BREAK_CHECK_HARDNESS,
-                BREAK_INSTANT_MINE,
-                BREAK_TOOL_RESERVE,
-                BREAK_USE_PACKET,
-                BREAK_INTERVAL,
-                BREAK_BLOCKS_PER_TICK,
-                BREAK_COOLDOWN,
-                BREAK_PROGRESS_THRESHOLD,
-                // 限制器
-                BREAK_LIMITER,
-                BREAK_LIMIT,
-                BREAK_WHITELIST,
-                BREAK_BLACKLIST
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.break.speed", BREAK_INTERVAL, BREAK_BLOCKS_PER_TICK, BREAK_COOLDOWN, BREAK_PROGRESS_THRESHOLD, BREAK_USE_PACKET),
+                ConfigSection.labeled("section.break.special", BREAK_CHECK_HARDNESS, BREAK_INSTANT_MINE, BREAK_TOOL_RESERVE),
+                ConfigSection.labeled("section.break.limits", BREAK_LIMITER, BREAK_LIMIT, BREAK_WHITELIST, BREAK_BLACKLIST)
         );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
     }
 
     public static class Print {
@@ -470,37 +439,15 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .setVisible(isRemoteInventoryLoaded)
                 .build();
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                ENABLED,
-                PRINT_SELECTION_TYPE,
-                EASY_PLACE_PROTOCOL,
-                PLACE_IN_AIR,
-                PRINT_FORCED_SNEAK,
-                BREAK_WRONG_BLOCK,
-                BREAK_EXTRA_BLOCK,
-                BREAK_WRONG_STATE_BLOCK,
-                PRINT_SKIP,
-                PRINT_SKIP_LIST,
-                PRINT_REPLACE,
-                REPLACEABLE_LIST,
-                SKIP_WATERLOGGED_BLOCK,
-                PRINT_ICE_FOR_WATER,
-                SAFELY_OBSERVER,
-                STRIP_LOGS,
-                NOTE_BLOCK_TUNING,
-                REPLACE_CORAL,
-                FILL_COMPOSTER,
-                FILL_COMPOSTER_WHITELIST,
-                BONEMEAL_CROPS,
-                USE_REMOTE_CONTAINER,
-                REMOTE_CONTAINER_BLOCKS,
-                USE_QUICK_SHULKER,
-                SHULKER_SOURCE,
-                SHULKER_COOLDOWN,
-                RETURN_TO_SHULKER_WHEN_FULL,
-                RETURN_TO_CONTAINER_WHEN_FULL,
-                CONTAINER_RETURN_INTERVAL
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.print.basic", ENABLED, PRINT_SELECTION_TYPE, EASY_PLACE_PROTOCOL, PLACE_IN_AIR, PRINT_FORCED_SNEAK),
+                ConfigSection.labeled("section.print.corrections", BREAK_WRONG_BLOCK, BREAK_EXTRA_BLOCK, BREAK_WRONG_STATE_BLOCK),
+                ConfigSection.labeled("section.print.skip", PRINT_SKIP, PRINT_SKIP_LIST, PRINT_REPLACE, REPLACEABLE_LIST, SKIP_WATERLOGGED_BLOCK),
+                ConfigSection.labeled("section.print.automation", PRINT_ICE_FOR_WATER, SAFELY_OBSERVER, STRIP_LOGS, NOTE_BLOCK_TUNING, REPLACE_CORAL, FILL_COMPOSTER, FILL_COMPOSTER_WHITELIST, BONEMEAL_CROPS),
+                ConfigSection.labeled("section.print.materials", USE_QUICK_SHULKER, SHULKER_SOURCE, SHULKER_COOLDOWN, RETURN_TO_SHULKER_WHEN_FULL, USE_REMOTE_CONTAINER, REMOTE_CONTAINER_BLOCKS, RETURN_TO_CONTAINER_WHEN_FULL, CONTAINER_RETURN_INTERVAL)
         );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
     }
 
     public static class Mine {
@@ -535,14 +482,12 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .setVisible(isExcavateBlacklist)
                 .build();
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                ENABLED,
-                MINE_SELECTION_TYPE,
-                EXCAVATE_LIMITER,
-                EXCAVATE_LIMIT,
-                EXCAVATE_WHITELIST,
-                EXCAVATE_BLACKLIST
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.mine.basic", ENABLED, MINE_SELECTION_TYPE),
+                ConfigSection.labeled("section.mine.limits", EXCAVATE_LIMITER, EXCAVATE_LIMIT, EXCAVATE_WHITELIST, EXCAVATE_BLACKLIST)
         );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
     }
 
     public static class Fill {
@@ -577,14 +522,12 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .defaultValue(FillModeFacingType.NONE)
                 .build();
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                ENABLED,
-                FILL_SELECTION_TYPE,
-                FILL_BLOCK_MODE,
-                FILL_BLOCK_LIST,
-                FILL_HANDHELD_BLACKLIST,
-                FILL_BLOCK_FACING
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.fill.basic", ENABLED, FILL_SELECTION_TYPE),
+                ConfigSection.labeled("section.fill.blocks", FILL_BLOCK_MODE, FILL_BLOCK_LIST, FILL_HANDHELD_BLACKLIST, FILL_BLOCK_FACING)
         );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
     }
 
     public static class Fluid {
@@ -613,13 +556,12 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .defaultValue(Blocks.WATER, Blocks.LAVA)
                 .build();
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                ENABLED,
-                FLUID_SELECTION_TYPE,
-                FILL_FLOWING_FLUID,
-                FLUID_REPLACE_BLOCK_LIST,
-                FLUID_LIST
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.fluid.basic", ENABLED, FLUID_SELECTION_TYPE, FILL_FLOWING_FLUID),
+                ConfigSection.labeled("section.fluid.blocks", FLUID_REPLACE_BLOCK_LIST, FLUID_LIST)
         );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
     }
 
     public static class Bedrock {
@@ -649,13 +591,13 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
         public static final ConfigStringList BEDROCK_WHITELIST = stringListValue("bedrockWhitelist")
                 .build();
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                ENABLED,
-                BEDROCK_INTERVAL,
-                BEDROCK_BLOCKS_PER_TICK,
-                BEDROCK_ALLOW_SIDE,
-                BEDROCK_WHITELIST
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.bedrock.speed", ENABLED, BEDROCK_INTERVAL, BEDROCK_BLOCKS_PER_TICK),
+                ConfigSection.labeled("section.bedrock.placement", BEDROCK_ALLOW_SIDE),
+                ConfigSection.labeled("section.bedrock.targets", BEDROCK_WHITELIST)
         );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
     }
 
     public static class Highlight {
@@ -701,16 +643,12 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .defaultValue(false)
                 .build();
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                HIGHLIGHT_ENABLED,
-                HIGHLIGHT_COLOR_PLACE,
-                HIGHLIGHT_COLOR_ADJUST,
-                HIGHLIGHT_COLOR_BREAK,
-                HIGHLIGHT_COLOR_FAILED,
-                HIGHLIGHT_STYLE,
-                HIGHLIGHT_FADE_DURATION,
-                HIGHLIGHT_THROUGH_WALLS
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.highlight.style", HIGHLIGHT_ENABLED, HIGHLIGHT_STYLE, HIGHLIGHT_THROUGH_WALLS, HIGHLIGHT_FADE_DURATION),
+                ConfigSection.labeled("section.highlight.colors", HIGHLIGHT_COLOR_PLACE, HIGHLIGHT_COLOR_ADJUST, HIGHLIGHT_COLOR_BREAK, HIGHLIGHT_COLOR_FAILED)
         );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
     }
 
     public static class Hotkeys {
@@ -728,12 +666,12 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
         public static final ConfigHotkey CYCLE_MODE = hotkeyValue("cycleMode")
                 .build();
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                OPEN_SCREEN,
-                Core.WORK_SWITCH,
-                CLOSE_ALL_MODE,
-                CYCLE_MODE
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.hotkeys.menu", OPEN_SCREEN),
+                ConfigSection.labeled("section.hotkeys.modes", Core.WORK_SWITCH, CLOSE_ALL_MODE, CYCLE_MODE)
         );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
     }
 
     @Override

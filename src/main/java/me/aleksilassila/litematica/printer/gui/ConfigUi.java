@@ -6,9 +6,11 @@ import fi.dy.masa.malilib.gui.GuiConfigsBase;
 import fi.dy.masa.malilib.gui.button.ButtonBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
+import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptions;
 import me.aleksilassila.litematica.printer.I18n;
 import me.aleksilassila.litematica.printer.Reference;
 import me.aleksilassila.litematica.printer.mixin.extension.ConfigExtension;
+import me.aleksilassila.litematica.printer.config.ConfigSection;
 import me.aleksilassila.litematica.printer.config.Configs;
 import me.aleksilassila.litematica.printer.utils.ModUtils;
 import net.minecraft.client.Minecraft;
@@ -53,6 +55,12 @@ public class ConfigUi extends GuiConfigsBase {
         initGui();
     }
 
+    @Override
+    protected WidgetListConfigOptions createListWidget(int listX, int listY) {
+        return new ConfigListWidget(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(),
+                this.getConfigWidth(), this.useKeybindSearch(), this);
+    }
+
     private int createButton(int x, int y, int width, Tab tab) {
         ButtonGeneric button = new ButtonGeneric(x, y, width, 20, tab.getName(), tab.getComment());
         button.setEnabled(ConfigUi.tab != tab);
@@ -63,15 +71,37 @@ public class ConfigUi extends GuiConfigsBase {
     @Override
     public List<ConfigOptionWrapper> getConfigs() {
         ImmutableList.Builder<ConfigOptionWrapper> builder = ImmutableList.builder();
-        for (IConfigBase config : ConfigUi.tab.getConfigs()) {
-            if (config instanceof ConfigExtension extension) {
-                @Nullable BooleanSupplier visible = extension.litematica_printer$getVisible();
-                if (visible != null && visible.getAsBoolean()) {
-                    builder.add(new ConfigOptionWrapper(config));
+        boolean hasEntries = false;
+        for (ConfigSection section : ConfigUi.tab.getSections()) {
+            ImmutableList.Builder<ConfigOptionWrapper> entries = ImmutableList.builder();
+            for (IConfigBase config : section.configs()) {
+                if (isVisible(config)) {
+                    entries.add(new ConfigOptionWrapper(config));
                 }
             }
+            ImmutableList<ConfigOptionWrapper> wrapped = entries.build();
+            if (wrapped.isEmpty()) {
+                continue;
+            }
+            if (section.labelKey() != null) {
+                if (hasEntries) {
+                    builder.add(new ConfigOptionWrapper(""));
+                }
+                String label = I18n.of(section.labelKey()).getConfigName().getString();
+                builder.add(new ConfigOptionWrapper("§l" + label + "§r"));
+            }
+            builder.addAll(wrapped);
+            hasEntries = true;
         }
         return builder.build();
+    }
+
+    private static boolean isVisible(IConfigBase config) {
+        if (config instanceof ConfigExtension extension) {
+            @Nullable BooleanSupplier visible = extension.litematica_printer$getVisible();
+            return visible == null || visible.getAsBoolean();
+        }
+        return true;
     }
 
     public enum Tab {
@@ -101,19 +131,19 @@ public class ConfigUi extends GuiConfigsBase {
             return i18n.getConfigDesc().getString();
         }
 
-        public ImmutableList<IConfigBase> getConfigs() {
+        public ImmutableList<ConfigSection> getSections() {
             return switch (this) {
-                case ALL        -> Configs.All;
-                case CORE       -> Configs.Core.OPTIONS;
-                case PLACEMENT  -> Configs.Placement.OPTIONS;
-                case BREAK      -> Configs.Break.OPTIONS;
-                case PRINT      -> Configs.Print.OPTIONS;
-                case EXCAVATE   -> Configs.Mine.OPTIONS;
-                case FILL       -> Configs.Fill.OPTIONS;
-                case FLUID      -> Configs.Fluid.OPTIONS;
-                case BEDROCK    -> Configs.Bedrock.OPTIONS;
-                case HIGHLIGHT  -> Configs.Highlight.OPTIONS;
-                case HOTKEYS    -> Configs.Hotkeys.OPTIONS;
+                case ALL        -> ImmutableList.of(new ConfigSection(null, Configs.All));
+                case CORE       -> Configs.Core.SECTIONS;
+                case PLACEMENT  -> Configs.Placement.SECTIONS;
+                case BREAK      -> Configs.Break.SECTIONS;
+                case PRINT      -> Configs.Print.SECTIONS;
+                case EXCAVATE   -> Configs.Mine.SECTIONS;
+                case FILL       -> Configs.Fill.SECTIONS;
+                case FLUID      -> Configs.Fluid.SECTIONS;
+                case BEDROCK    -> Configs.Bedrock.SECTIONS;
+                case HIGHLIGHT  -> Configs.Highlight.SECTIONS;
+                case HOTKEYS    -> Configs.Hotkeys.SECTIONS;
             };
         }
     }
