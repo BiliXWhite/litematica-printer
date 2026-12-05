@@ -98,7 +98,8 @@ final class BedrockCleanupQueue {
         var eye = player.getEyePosition();
         Bounds bounds = null;
         if (Configs.Core.ITERATOR_SHAPE.getOptionListValue() instanceof RadiusShapeType shape) {
-            double range = ConfigUtils.getWorkRange();
+            // workRange=0 表示自动手长；用有效范围而不是原始配置值，否则桶边界退化为一个点。
+            double range = ConfigUtils.getEffectiveRange();
             if (shape == RadiusShapeType.SPHERE) {
                 bounds = Bounds.around(eye.x - 0.5D, eye.y - 0.5D, eye.z - 0.5D, range);
             } else {

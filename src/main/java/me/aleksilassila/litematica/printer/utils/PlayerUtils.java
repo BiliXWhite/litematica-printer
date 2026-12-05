@@ -39,6 +39,7 @@ public class PlayerUtils {
         return playerEntity.getAbilities();
     }
 
+    /** 玩家方块交互手长 + 1 格服务端宽容（高版本实测可用；低版本服务端同样允许 6.0 格眼到方块中心）。 */
     public static double getInteractionRange(double defaultRange) {
         //#if MC>=12005
         if (client.player != null) {
@@ -46,7 +47,7 @@ public class PlayerUtils {
         }
         //#else
         //$$ if (client.gameMode != null) {
-        //$$    return client.gameMode.getPickRange();
+        //$$    return client.gameMode.getPickRange() + 1;
         //$$ }
         //#endif
         return defaultRange;

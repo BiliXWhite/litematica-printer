@@ -215,7 +215,7 @@
   "litematica-printer.config.classifyByBlock": "按方塊類型分類",
   "litematica-printer.config.classifyByBlock.desc": "開啟後，每輪完整掃描僅處理一種方塊類型（以本輪首個方塊所需物品為準），其他物品的位置會跳過，直到本輪掃描結束，減少物品切換。預設關閉，保持簡單單遍迭代。",
   "litematica-printer.config.workRange": "工作半徑",
-  "litematica-printer.config.workRange.desc": "印表機以玩家為中心的最大工作半徑(方塊)。\n§a0 (預設)§r: 自動使用玩家伸手距離（創造§b6§r，生存§b4.5§r，伺服端強制限制）。\n§a> 0§r: 自訂覆蓋（可能超過伺服端限制）。\n此參數與§6§l迭代區域形狀§r關聯。",
+  "litematica-printer.config.workRange.desc": "印表機以玩家為中心的最大工作半徑(方塊)。\n§a0 (預設)§r: 自動使用玩家伸手距離（創造§b6§r，生存§b5.5§r，伺服端強制限制）。\n§a> 0§r: 自訂覆蓋（可能超過伺服端限制）。\n此參數與§6§l迭代區域形狀§r關聯。",
   "litematica-printer.config.workingSwitch": "工作開關",
   "litematica-printer.config.workingSwitch.desc": "印表機的全域開關。",
   "litematica-printer.free_notice": "此模組需要進一步的國際化和在地化工作。歡迎協助改善！",

@@ -91,7 +91,7 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .keybindSettings(KeybindSettings.PRESS_ALLOWEXTRA_EMPTY)
                 .build();
 
-        // 工作半径（0 = 自动使用最大可用交互距离）
+        // 工作半径（0 = 自动：玩家真实交互手长 + 1 格服务端宽容）
         public static final ConfigDouble WORK_RANGE = floatValue("workRange")
                 .defaultValue(0)
                 .range(0, 256)

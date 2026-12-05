@@ -263,7 +263,7 @@
   "litematica-printer.config.useRemoteContainer": "Use Remote Container Materials",
   "litematica-printer.config.useRemoteContainer.desc": "When materials are missing from inventory, attempt to retrieve them from containers within the schematic selection area via the Remote Inventory Server mod installed on the server.",
   "litematica-printer.config.workRange": "Work Radius",
-  "litematica-printer.config.workRange.desc": "Printer's maximum work radius centered on player (blocks).\n§a0 (default)§r: Auto-uses player's reach (creative §b6§r, survival §b4.5§r, server-enforced).\n§a> 0§r: Custom override (may exceed server limits).\nThis parameter is associated with §6§lIteration Area Shape§r.",
+  "litematica-printer.config.workRange.desc": "Printer's maximum work radius centered on player (blocks).\n§a0 (default)§r: Auto-uses player's reach (creative §b6§r, survival §b5.5§r, server-enforced).\n§a> 0§r: Custom override (may exceed server limits).\nThis parameter is associated with §6§lIteration Area Shape§r.",
   "litematica-printer.config.workingSwitch": "Work Switch",
   "litematica-printer.config.workingSwitch.desc": "Global switch for printer.",
   "litematica-printer.free_notice": "This mod requires further i18n and l10n. If you do, thank you!",
