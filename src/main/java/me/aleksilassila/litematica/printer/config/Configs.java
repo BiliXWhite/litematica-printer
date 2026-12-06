@@ -410,9 +410,9 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .defaultValue(true)
                 .build();
 
-        // 潜影盒来源
+        // 潜影盒来源（AUTO 按实际可用的开箱方式自动判断）
         public static final ConfigOptionList SHULKER_SOURCE = optionList("shulkerSource")
-                .defaultValue(ShulkerSource.MOD)
+                .defaultValue(ShulkerSource.AUTO)
                 .build();
 
         // 潜影盒冷却

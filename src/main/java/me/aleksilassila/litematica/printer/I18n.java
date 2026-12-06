@@ -21,6 +21,8 @@ public class I18n {
 
     public static final I18n SHULKER_SYNC_TIMEOUT = of("shulker.sync_timeout");
     public static final I18n SHULKER_TRANSFER_NOT_STARTED = of("shulker.transfer_not_started");
+    public static final I18n SHULKER_UNAVAILABLE = of("shulker.unavailable");
+    public static final I18n SHULKER_WRONG_IMPLEMENTATION = of("shulker.wrong_implementation");
 
     public static final I18n INVENTORY_BACKPACK_FULL = of("inventory.backpack_full");
 

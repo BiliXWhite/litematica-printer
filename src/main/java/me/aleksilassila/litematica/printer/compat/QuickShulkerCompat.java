@@ -1,59 +1,60 @@
 package me.aleksilassila.litematica.printer.compat;
 
-import me.aleksilassila.litematica.printer.utils.ModUtils;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 /**
- * Compatibility layer for QuickShulker (mod ID: quickshulker).
- * <p>
- * QuickShulker allows opening shulker boxes directly from the inventory
- * by right-clicking or pressing a key. This class provides the reflection
- * bridge so the printer can request QuickShulker to open a shulker on
- * behalf of the player.
- * <p>
- * All interactions use reflection. This class compiles and runs safely
- * when QuickShulker is not installed.
+ * quickshulker-multi / MoRanpcy 分支的反射桥：ClientUtil.CheckAndSend(ItemStack, int) 返回是否已发出开箱包。
+ * mod id "quickshulker" 同时被一个只做预览的模组占用，所以是否有这个类与方法才是唯一判据。
  */
-public class QuickShulkerCompat {
-    private static boolean resolved = false;
-
-    @Nullable
-    private static Method checkAndSendMethod;
-
+public final class QuickShulkerCompat {
     private static final String CLIENT_UTIL = "net.kyrptonaught.quickshulker.client.ClientUtil";
+    private static final String METHOD = "CheckAndSend";
+    private static final Logger LOGGER = LoggerFactory.getLogger("litematica-printer");
 
-    /**
-     * Resolve reflection handles (idempotent).
-     */
+    private static Method checkAndSend;
+    private static boolean resolved;
+    private static boolean warnedMismatch;
+
+    private QuickShulkerCompat() {
+    }
+
     private static void resolve() {
         if (resolved) return;
         resolved = true;
-        if (!ModUtils.isQuickShulkerLoaded()) return;
-
         try {
-            Class<?> clientUtil = Class.forName(CLIENT_UTIL);
-            checkAndSendMethod = clientUtil.getMethod("CheckAndSend", ItemStack.class, int.class);
-        } catch (Exception ignored) {
-            checkAndSendMethod = null;
+            Method method = Class.forName(CLIENT_UTIL).getMethod(METHOD, ItemStack.class, int.class);
+            if (Modifier.isStatic(method.getModifiers()) && method.getReturnType() == boolean.class) {
+                checkAndSend = method;
+            }
+        } catch (Throwable ignored) {
         }
     }
 
-    /**
-     * Open a shulker box via QuickShulker's {@code CheckAndSend} API.
-     *
-     * @param stack         the shulker box ItemStack
-     * @param inventorySlot the inventory slot the shulker resides in
-     */
-    public static void openShulker(ItemStack stack, int inventorySlot) {
-        if (!ModUtils.isQuickShulkerLoaded()) return;
+    public static boolean isAvailable() {
         resolve();
-        if (checkAndSendMethod == null) return;
+        return checkAndSend != null;
+    }
 
+    /** 返回是否真的发出了开箱请求，调用方据此决定要不要进入等待状态。 */
+    public static boolean openShulker(ItemStack stack, int inventorySlot) {
+        if (!isAvailable()) return false;
         try {
-            checkAndSendMethod.invoke(null, stack, inventorySlot);
-        } catch (Exception ignored) {}
+            return checkAndSend.invoke(null, stack, inventorySlot) == Boolean.TRUE;
+        } catch (Throwable t) {
+            LOGGER.warn("QuickShulker {} 调用失败", METHOD, t);
+            return false;
+        }
+    }
+
+    public static void warnWrongImplementation() {
+        if (warnedMismatch) return;
+        warnedMismatch = true;
+        LOGGER.warn("检测到 quickshulker 但没有可用的 {}#{}，可能装成了同名预览模组；"
+                + "开箱模组请改用 quickshulker-multi（https://modrinth.com/mod/quickshulker-multi）。", CLIENT_UTIL, METHOD);
     }
 }

@@ -64,6 +64,12 @@ public class TakeItOutCompat {
         payloadConstructor = null;
     }
 
+    public static boolean isAvailable() {
+        if (!ModUtils.isTakeItOutLoaded()) return false;
+        init();
+        return payloadConstructor != null;
+    }
+
     public static boolean isAwaitingItem() {
         if (!ModUtils.isTakeItOutLoaded()) return false;
         init();

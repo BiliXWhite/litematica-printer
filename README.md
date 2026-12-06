@@ -45,8 +45,15 @@
 
 ### 可选
 - [Tweakeroo](https://modrinth.com/mod/tweakeroo) - 挖掘限制名单，自动选择工具
-- [Quick Shulker](https://modrinth.com/mod/quick-shulker) 或 [AxShulkers](https://modrinth.com/mod/axshulkers) - 快捷潜影盒（双模式兼容）
+- [QuickShulker Multi](https://modrinth.com/mod/quickshulker-multi) 或 [AxShulkers](https://modrinth.com/mod/axshulkers) - 快捷潜影盒（双模式兼容）
 - [Fabric-Bedrock-Miner](https://github.com/bunnyi116/fabric-bedrock-miner) - 破基岩所需前置
+
+> [!IMPORTANT]
+> Modrinth 上有三个同名模组，只有下面这一个能开箱：
+> - ✅ [quickshulker-multi](https://modrinth.com/mod/quickshulker-multi)（`net.kyrptonaught.quickshulker`）——打印机对接的就是它。
+> - ❌ [quick-shulker](https://modrinth.com/mod/quick-shulker)（`com.quickshulker`，作者 Satanas1275）——只在背包里预览，**不能开箱**，但它占用了 `quickshulker` 这个 mod id，容易和上面那个弄混。
+>
+> 装错了不会崩，但快捷潜影盒用不了：日志里会有一条 WARN，游戏里也会提示一次。
 
 ---
 
@@ -65,7 +72,7 @@
 - 可视化工作进度条 - 一目明了范围内是否完工
 - 区域内缺失材料显示 - 快速感知缺失材料，方便及时补充
 - 高亮处理中方块 — 多种高亮类型与样式，支持自定义颜色、透明度
-- 双兼容快捷潜影盒 — 重写支持Mod/服务器插件双模式
+- 双兼容快捷潜影盒 — 重写支持Mod/服务器插件双模式，来源默认自动判断
 - 填充功能（使用投影选区范围）
 - 珊瑚替换（用活珊瑚打印投影内的死珊瑚）
 - 48 种范围迭代逻辑
@@ -202,6 +209,7 @@ cd litematica-printer
 - [aleksilassila](https://github.com/aleksilassila/litematica-printer) - 原创基础
 - [zhaixianyu](https://github.com/zhaixianyu/litematica-printer) - 二改版本
 - [MoRanpcy](https://github.com/MoRanpcy/quickshulker) - 快捷潜影盒支持
+- [EnderPhantomWing](https://github.com/EnderPhantomWing-Fork) 适配新版本、Bug 修复，含 [quickshulker-multi](https://modrinth.com/mod/quickshulker-multi)
 - [bunnyi116](https://github.com/bunnyi116/fabric-bedrock-miner) - 新的破基岩
 - [Rofumer](https://github.com/Rofumer) - 俄语本地化、性能优化、Bug 修复
 - [Cjsah](https://github.com/Cjsah) - 选区内容器材料识别功能

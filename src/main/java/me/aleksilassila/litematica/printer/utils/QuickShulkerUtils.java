@@ -12,18 +12,21 @@ import me.aleksilassila.litematica.printer.config.Configs;
 import me.aleksilassila.litematica.printer.enums.ShulkerSource;
 import me.aleksilassila.litematica.printer.compat.QuickShulkerCompat;
 import me.aleksilassila.litematica.printer.compat.TakeItOutCompat;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import org.jetbrains.annotations.Nullable;
 
 //#if MC >= 12105
 import net.minecraft.network.HashedStack;
@@ -33,7 +36,6 @@ import java.util.*;
 
 public class QuickShulkerUtils {
     private static final Minecraft mc = Minecraft.getInstance();
-    private static final boolean QUICK_SHULKER_LOADED = FabricLoader.getInstance().isModLoaded("quickshulker");
 
     @Getter @Setter
     private static boolean isOpenHandler;
@@ -52,6 +54,7 @@ public class QuickShulkerUtils {
     private static int operationTicks;
     private static LocalPlayer operationPlayer;
     private static PendingTransfer pendingTransfer;
+    private static boolean unavailableReported;
 
     private QuickShulkerUtils() {}
 
@@ -60,6 +63,7 @@ public class QuickShulkerUtils {
             resetOperation();
             itemsToReturn.clear();
             trackedShulkers.clear();
+            resetUnavailableNotice();
         }
         if (shulkerCooldown > 0) shulkerCooldown--;
         if (!isOpenHandler) return;
@@ -106,6 +110,47 @@ public class QuickShulkerUtils {
         lastNeedItemList.clear();
     }
 
+    // ========== 可用性判断 ==========
+
+    /**
+     * 当前环境实际能用的开箱方式，null 表示都不可用。
+     */
+    @Nullable
+    public static ShulkerSource resolveSource() {
+        return ShulkerSource.resolve(configuredSource(), QuickShulkerCompat.isAvailable(), takeItOutAvailable());
+    }
+
+    private static boolean takeItOutAvailable() {
+        //#if MC >= 260102
+        return TakeItOutCompat.isAvailable();
+        //#else
+        //$$ return false;
+        //#endif
+    }
+
+    private static ShulkerSource configuredSource() {
+        Object value = Configs.Print.SHULKER_SOURCE.getOptionListValue();
+        return value instanceof ShulkerSource source ? source : ShulkerSource.AUTO;
+    }
+
+    public static void resetUnavailableNotice() {
+        unavailableReported = false;
+    }
+
+    private static void reportUnavailable() {
+        if (unavailableReported) return;
+        unavailableReported = true;
+        boolean wrongMod = ModUtils.isQuickShulkerLoaded();
+        // 自动模式且什么都没装时不唠叨，用户本来就没打算用；装错模组或手动指定了来源才提示。
+        if (!wrongMod && configuredSource() == ShulkerSource.AUTO) return;
+        if (wrongMod) {
+            QuickShulkerCompat.warnWrongImplementation();
+            MessageUtils.addMessage(I18n.SHULKER_WRONG_IMPLEMENTATION.getName());
+        } else {
+            MessageUtils.addMessage(I18n.SHULKER_UNAVAILABLE.getName());
+        }
+    }
+
     // ========== 统一取物入口 ==========
 
     /**
@@ -113,9 +158,14 @@ public class QuickShulkerUtils {
      * @return true 已发起请求（调用方应等待），false 无法处理
      */
     public static boolean requestShulkerItem(LocalPlayer player, Item[] items) {
+        if (items == null || items.length == 0) return false;
         if (!Configs.Print.USE_QUICK_SHULKER.getBooleanValue()) return false;
 
-        ShulkerSource source = (ShulkerSource) Configs.Print.SHULKER_SOURCE.getOptionListValue();
+        ShulkerSource source = resolveSource();
+        if (source == null) {
+            reportUnavailable();
+            return false;
+        }
 
         //#if MC >= 260102
         if (source == ShulkerSource.TAKE_IT_OUT) {
@@ -123,62 +173,57 @@ public class QuickShulkerUtils {
         }
         //#endif
 
-        if (source == ShulkerSource.MOD && !QUICK_SHULKER_LOADED) {
-            return false;
-        }
-
         if (isOpenHandler || shulkerCooldown > 0 || player.containerMenu != player.inventoryMenu) return false;
 
         Inventory inventory = player.getInventory();
+        if (isInventoryFull(inventory)) return openForReturn(inventory, source);
+        return openForExtraction(player, inventory, items, source);
+    }
 
-        if (Configs.Print.RETURN_TO_SHULKER_WHEN_FULL.getBooleanValue()
-                && isInventoryFull(inventory)) {
-            ReturnRequest returnRequest = itemsToReturn.peekFirst();
-            if (returnRequest == null) return false;
-
-            int shulkerSlot = findReturnShulker(inventory, returnRequest);
-            if (shulkerSlot == -1) return false;
-
-            activeReturnRequest = returnRequest;
-            activeShulker = returnRequest.shulker();
-            return openSelectedShulker(inventory, shulkerSlot, source);
-        }
-
-        // 不开启精确回塞时，只要有 itemsToReturn 就尝试回塞到任意有空位的潜影盒
-        if (!Configs.Print.RETURN_TO_SHULKER_WHEN_FULL.getBooleanValue()
-                && isInventoryFull(inventory)) {
-            ReturnRequest returnRequest = itemsToReturn.peekFirst();
-            if (returnRequest == null) return false;
-
-            int shulkerSlot = findAnyShulker(player);
-            if (shulkerSlot == -1) return false;
-
-            activeReturnRequest = returnRequest;
-            activeShulker = null;
-            return openSelectedShulker(inventory, shulkerSlot, source);
-        }
-
+    private static boolean openForExtraction(LocalPlayer player, Inventory inventory,
+                                             Item[] items, ShulkerSource source) {
         for (Item item : items) {
             int shulkerSlot = findShulkerWithItem(player, item);
-            if (shulkerSlot != -1) {
-                ItemStack shulkerStack = inventory.getItem(shulkerSlot);
-                activeReturnRequest = null;
-                activeShulker = findTrackedShulker(shulkerStack);
-                if (activeShulker == null) {
-                    activeShulker = new TrackedShulker(shulkerStack.getItem(), getShulkerContents(shulkerStack));
-                    trackedShulkers.add(activeShulker);
-                }
-                activeShulker.setLastKnownSlot(shulkerSlot);
-                clearLastNeedItems();
-                addLastNeedItem(item);
-                return openSelectedShulker(inventory, shulkerSlot, source);
+            if (shulkerSlot == -1) continue;
+
+            ItemStack shulkerStack = inventory.getItem(shulkerSlot);
+            TrackedShulker shulker = findTrackedShulker(shulkerStack);
+            if (shulker == null) {
+                shulker = new TrackedShulker(shulkerStack.getItem(), getShulkerContents(shulkerStack));
+                trackedShulkers.add(shulker);
             }
+            shulker.setLastKnownSlot(shulkerSlot);
+            activeReturnRequest = null;
+            activeShulker = shulker;
+            clearLastNeedItems();
+            addLastNeedItem(item);
+            return openSelectedShulker(inventory, shulkerSlot, source);
         }
         return false;
     }
 
+    private static boolean openForReturn(Inventory inventory, ShulkerSource source) {
+        ReturnRequest returnRequest = itemsToReturn.peekFirst();
+        if (returnRequest == null) return false;
+
+        boolean exact = Configs.Print.RETURN_TO_SHULKER_WHEN_FULL.getBooleanValue();
+        int shulkerSlot = findReturnShulker(inventory, returnRequest, exact);
+        if (shulkerSlot == -1) return false;
+
+        activeReturnRequest = returnRequest;
+        activeShulker = exact ? returnRequest.shulker() : null;
+        return openSelectedShulker(inventory, shulkerSlot, source);
+    }
+
     private static boolean openSelectedShulker(Inventory inventory, int shulkerSlot, ShulkerSource source) {
         ItemStack shulkerStack = inventory.getItem(shulkerSlot);
+        // 先确认真能把开箱请求发出去，再把自己挂成等待状态，否则会一直卡住整个打印机。
+        if (source == ShulkerSource.MOD) {
+            if (!QuickShulkerCompat.openShulker(shulkerStack, shulkerSlot)) return false;
+        } else if (source != ShulkerSource.PLUGIN) {
+            return false;
+        }
+
         setShulkerBoxSlot(shulkerSlot);
         ModUtils.closeScreen++;
         setOpenHandler(true);
@@ -186,12 +231,7 @@ public class QuickShulkerUtils {
         operationTicks = 0;
         setShulkerCooldown(Configs.Print.SHULKER_COOLDOWN.getIntegerValue());
 
-        // 按来源打开潜影盒：PLUGIN 走右键模拟，MOD 走 QuickShulker API
-        if (source == ShulkerSource.PLUGIN) {
-            openShulkerByRightClick(shulkerSlot);
-        } else {
-            QuickShulkerCompat.openShulker(shulkerStack, shulkerSlot);
-        }
+        if (source == ShulkerSource.PLUGIN) openShulkerByRightClick(shulkerSlot);
         return true;
     }
 
@@ -397,25 +437,19 @@ public class QuickShulkerUtils {
         ModUtils.closeScreen = 0;
     }
 
-    /** 在玩家背包（跳过快捷栏）中找到包含目标物品的潜影盒，返回背包槽位索引，未找到返回 -1 */
+    /** 在玩家背包（跳过快捷栏）中找到装着目标物品的潜影盒，返回背包槽位索引，未找到返回 -1 */
     public static int findShulkerWithItem(LocalPlayer player, Item target) {
-        for (int i = 9; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            String id = net.minecraft.core.registries.BuiltInRegistries.ITEM
-                    .getKey(stack.getItem()).toString();
-            if (id.contains("shulker_box") && stack.getCount() == 1) {
-                NonNullList<ItemStack> contents = fi.dy.masa.malilib.util.InventoryUtils
-                        .getStoredItems(stack, -1);
-                if (contents.stream().anyMatch(s -> s.getItem().equals(target))) {
-                    return i;
-                }
-            }
+        Inventory inventory = player.getInventory();
+        for (int i = 9; i < Math.min(inventory.getContainerSize(), 36); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (!isShulkerBox(stack)) continue;
+            if (getShulkerContents(stack).stream().anyMatch(s -> s.is(target))) return i;
         }
         return -1;
     }
 
     private static int findTrackedShulker(Inventory inventory, TrackedShulker trackedShulker) {
-        for (int i = 9; i < inventory.getContainerSize(); i++) {
+        for (int i = 9; i < Math.min(inventory.getContainerSize(), 36); i++) {
             ItemStack stack = inventory.getItem(i);
             if (stack.getItem().equals(trackedShulker.boxItem())
                     && sameContents(getShulkerContents(stack), trackedShulker.contents())) {
@@ -426,55 +460,48 @@ public class QuickShulkerUtils {
     }
 
     /**
-     * 三级查找回塞目标潜影盒：
-     * 1. 精确内容匹配（最准）
-     * 2. 检查记录的 lastKnownSlot 是否还是同类型潜影盒（防NBT漂移）
-     * 3. 查找背包里装有同种物品的其他潜影盒（兜底）
-     * 关闭精确回塞时退化为"只要有空位就塞"
+     * 三级查找回塞目标潜影盒：精确内容匹配 → 记录的槽位仍同类 → 装有同种物品且有空位。
+     * 关闭精确回塞时只看"有空位"。
      */
-    private static int findReturnShulker(Inventory inventory, ReturnRequest request) {
+    private static int findReturnShulker(Inventory inventory, ReturnRequest request, boolean requireSameItem) {
         TrackedShulker tracked = request.shulker();
+        if (requireSameItem && tracked != null) {
+            int slot = findTrackedShulker(inventory, tracked);
+            if (slot != -1) return slot;
 
-        // L1: 精确匹配
-        int slot = findTrackedShulker(inventory, tracked);
-        if (slot != -1) return slot;
-
-        // L2: 检查记录的槽位
-        int lastSlot = tracked.lastKnownSlot();
-        if (lastSlot >= 9 && lastSlot < inventory.getContainerSize()) {
-            ItemStack stack = inventory.getItem(lastSlot);
-            if (stack.getItem().equals(tracked.boxItem())) {
+            int lastSlot = tracked.lastKnownSlot();
+            if (lastSlot >= 9 && lastSlot < inventory.getContainerSize()
+                    && inventory.getItem(lastSlot).getItem().equals(tracked.boxItem())) {
                 return lastSlot;
             }
         }
 
-        // L3: 查找装有同种物品且有空位的潜影盒
-        for (int i = 9; i < inventory.getContainerSize(); i++) {
+        for (int i = 9; i < Math.min(inventory.getContainerSize(), 36); i++) {
             ItemStack stack = inventory.getItem(i);
-            String id = net.minecraft.core.registries.BuiltInRegistries.ITEM
-                    .getKey(stack.getItem()).toString();
-            if (!id.contains("shulker_box") || stack.getCount() != 1) continue;
-            List<ItemStack> contents = getShulkerContents(stack);
-            if (contents.size() >= 27) continue;
-            if (contents.stream().anyMatch(s -> s.getItem().equals(request.item()))) {
+            if (!isShulkerBox(stack) || !hasEmptyBoxSlot(stack)) continue;
+            if (!requireSameItem || getShulkerContents(stack).stream().anyMatch(s -> s.is(request.item()))) {
                 return i;
             }
         }
-
         return -1;
     }
 
-    private static int findAnyShulker(LocalPlayer player) {
-        Inventory inventory = player.getInventory();
-        for (int i = 9; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
-            String id = net.minecraft.core.registries.BuiltInRegistries.ITEM
-                    .getKey(stack.getItem()).toString();
-            if (id.contains("shulker_box") && stack.getCount() == 1) {
-                return i;
-            }
+    private static boolean isShulkerBox(ItemStack stack) {
+        if (stack.isEmpty() || stack.getCount() != 1) return false;
+        if (stack.getItem() instanceof BlockItem blockItem
+                && blockItem.getBlock() instanceof ShulkerBoxBlock) {
+            return true;
         }
-        return -1;
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("shulker_box");
+    }
+
+    private static boolean hasEmptyBoxSlot(ItemStack box) {
+        List<ItemStack> contents = getShulkerContents(box);
+        if (contents.size() < 27) return true;
+        for (ItemStack stack : contents) {
+            if (stack.getCount() < stack.getMaxStackSize()) return true;
+        }
+        return false;
     }
 
     private static TrackedShulker findTrackedShulker(ItemStack stack) {
@@ -535,9 +562,9 @@ public class QuickShulkerUtils {
         return true;
     }
 
-    private record ReturnRequest(Item item, TrackedShulker shulker) {}
+    public record ReturnRequest(Item item, TrackedShulker shulker) {}
 
-    private static final class TrackedShulker {
+    public static final class TrackedShulker {
         private final Item boxItem;
         private List<ItemStack> contents;
         private int lastKnownSlot = -1;
