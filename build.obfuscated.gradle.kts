@@ -46,6 +46,8 @@ configurations.all {
         force("maven.modrinth:malilib:${prop("malilib_dependency")}")
         force("maven.modrinth:litematica:${prop("litematica_dependency")}")
         force("maven.modrinth:tweakeroo:${prop("tweakeroo_dependency")}")
+        // kyrptconfig 用动态版本 "+" 引 jankson，中央仓库不可达时配置阶段会失败；锁定到已兼容版本
+        force("blue.endless:jankson:1.2.3")
     }
 }
 
