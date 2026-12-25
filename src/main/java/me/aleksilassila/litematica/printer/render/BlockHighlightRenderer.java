@@ -196,13 +196,25 @@ public class BlockHighlightRenderer implements IRenderer {
     //#if MC >= 12105
     private void drawWithMaLiLib(Vec3 cameraPos, List<HighlightEntry> entries,
                                  boolean seeThrough, boolean hasOutline, boolean hasFilled) {
+        //#if MC >= 260400
+        //$$ RenderPipeline linePipeline = seeThrough
+        //$$         ? MaLiLibPipelines.DEBUG_LINES_TRANSLUCENT_NO_DEPTH
+        //$$         : MaLiLibPipelines.DEBUG_LINES_TRANSLUCENT_LEQUAL_DEPTH;
+        //#else
         RenderPipeline linePipeline = seeThrough
                 ? MaLiLibPipelines.DEBUG_LINES_MASA_SIMPLE_NO_DEPTH_NO_CULL
                 : MaLiLibPipelines.DEBUG_LINES_MASA_SIMPLE_LEQUAL_DEPTH;
+        //#endif
         //#if MC >= 12108
+        //#if MC >= 260400
+        //$$ RenderPipeline filledPipeline = seeThrough
+        //$$         ? MaLiLibPipelines.POSITION_COLOR_TRANSLUCENT_NO_DEPTH
+        //$$         : MaLiLibPipelines.POSITION_COLOR_TRANSLUCENT_LEQUAL_DEPTH;
+        //#else
         RenderPipeline filledPipeline = seeThrough
                 ? MaLiLibPipelines.POSITION_COLOR_TRANSLUCENT_NO_DEPTH_NO_CULL
                 : MaLiLibPipelines.POSITION_COLOR_TRANSLUCENT_LEQUAL_DEPTH_NO_CULL;
+        //#endif
         //#else
         //$$ RenderPipeline filledPipeline = seeThrough
         //$$         ? MaLiLibPipelines.POSITION_COLOR_TRANSLUCENT_NO_DEPTH_NO_CULL
