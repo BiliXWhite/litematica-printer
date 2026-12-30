@@ -112,6 +112,7 @@ public class ConfigUi extends GuiConfigsBase {
         HOTKEYS(I18n.of("category.hotkeys")),
         PRINT(I18n.of("category.print")),
         EXCAVATE(I18n.of("category.mine")),
+        MOSS_MINE(I18n.of("category.mossMine")),
         FILL(I18n.of("category.fill")),
         FLUID(I18n.of("category.fluid")),
         BEDROCK(I18n.of("category.bedrock")),
@@ -139,6 +140,7 @@ public class ConfigUi extends GuiConfigsBase {
                 case BREAK      -> Configs.Break.SECTIONS;
                 case PRINT      -> Configs.Print.SECTIONS;
                 case EXCAVATE   -> Configs.Mine.SECTIONS;
+                case MOSS_MINE  -> Configs.MossMine.SECTIONS;
                 case FILL       -> Configs.Fill.SECTIONS;
                 case FLUID      -> Configs.Fluid.SECTIONS;
                 case BEDROCK    -> Configs.Bedrock.SECTIONS;

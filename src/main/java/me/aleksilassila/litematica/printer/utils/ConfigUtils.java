@@ -27,6 +27,10 @@ public class ConfigUtils {
         return Configs.Mine.ENABLED.getBooleanValue();
     }
 
+    public static boolean isMossMineEnabled() {
+        return Configs.MossMine.ENABLED.getBooleanValue();
+    }
+
     public static boolean isFillEnabled() {
         return Configs.Fill.ENABLED.getBooleanValue();
     }

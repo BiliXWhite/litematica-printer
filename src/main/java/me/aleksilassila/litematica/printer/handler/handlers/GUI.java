@@ -34,6 +34,8 @@ public class GUI extends Module {
     private final Progress fillProgress = new Progress(Configs.Fill.ENABLED);
     @Getter
     private final Progress mineProgress = new Progress(Configs.Mine.ENABLED);
+    @Getter
+    private final Progress mossMineProgress = new Progress(Configs.MossMine.ENABLED);
 
     private boolean scanning = false;
 
@@ -98,6 +100,7 @@ public class GUI extends Module {
         fluidProgress.resetCounters();
         fillProgress.resetCounters();
         mineProgress.resetCounters();
+        mossMineProgress.resetCounters();
         iteratorManager.reset();
     }
 
@@ -107,6 +110,7 @@ public class GUI extends Module {
         fluidProgress.calculateProgress();
         fillProgress.calculateProgress();
         mineProgress.calculateProgress();
+        mossMineProgress.calculateProgress();
         totalProgress.calculateProgress();
     }
 
@@ -147,6 +151,14 @@ public class GUI extends Module {
                 totalProgress.finished++;
             }
             mineProgress.total++;
+            totalProgress.total++;
+        }
+        if (Configs.MossMine.ENABLED.getBooleanValue()) {
+            if (level.getBlockState(blockPos).isAir()) {
+                mossMineProgress.finished++;
+                totalProgress.finished++;
+            }
+            mossMineProgress.total++;
             totalProgress.total++;
         }
     }
