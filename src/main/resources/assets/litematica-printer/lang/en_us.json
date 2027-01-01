@@ -174,6 +174,8 @@
   "litematica-printer.config.mossMineStrictBorder.desc": "When enabled, never bonemeal a moss block if its maximum spread could convert blocks outside the selection.\nWhen disabled, still prefers moss blocks with minimal outside spread.",
   "litematica-printer.config.mossMineBreakOthers": "Break Remaining Blocks",
   "litematica-printer.config.mossMineBreakOthers.desc": "When no bonemealable moss block is available in range, break remaining blocks normally while keeping one reserve moss block until all other blocks are cleared.",
+  "litematica-printer.config.mossMineSkipVegetation": "Skip Moss Vegetation",
+  "litematica-printer.config.mossMineSkipVegetation.desc": "Skip breaking moss carpet, azalea, flowering azalea, short grass, and tall grass to avoid wasting tool durability (they drop automatically when the moss block below is broken).",
   "litematica-printer.config.mossMineBonemealCooldown": "Bonemeal Cooldown",
   "litematica-printer.config.mossMineBonemealCooldown.desc": "Ticks to wait before bonemealing the same moss block again (0 = no cooldown).",
   "litematica-printer.config.mossMineAutoPlaceMoss": "Auto Place Moss for Deepslate",

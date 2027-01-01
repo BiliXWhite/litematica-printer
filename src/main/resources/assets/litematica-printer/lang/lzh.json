@@ -162,6 +162,8 @@
   "litematica-printer.config.mossMineStrictBorder.desc": "啟之，則凡催苔恐蔓及選界外者皆不催之。",
   "litematica-printer.config.mossMineBreakOthers": "掘餘塊",
   "litematica-printer.config.mossMineBreakOthers.desc": "無苔可催時，循常法掘選區內餘塊。",
+  "litematica-printer.config.mossMineSkipVegetation": "略苔生草木",
+  "litematica-printer.config.mossMineSkipVegetation.desc": "略苔毯、杜鵑、盛開杜鵑、草、高草，免損器耐久。",
   "litematica-printer.config.mossMineBonemealCooldown": "催苔冷卻",
   "litematica-printer.config.mossMineBonemealCooldown.desc": "復催同苔塊之候刻數（零則無候）。",
   "litematica-printer.config.mossMineAutoPlaceMoss": "孤深板岩自補苔塊",

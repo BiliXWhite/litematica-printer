@@ -119,7 +119,9 @@ public class MossMine extends Module {
         if (isOnCooldown(pos) || BlockPosCooldownManager.INSTANCE.isOnCooldown(level, FluidRemoval.NAME, pos)) {
             return false;
         }
-        return BreakUtils.canBreakBlock(pos) && BreakUtils.breakRestriction(level.getBlockState(pos));
+        BlockState state = level.getBlockState(pos);
+        if (shouldSkipVegetation(state)) return false;
+        return BreakUtils.canBreakBlock(pos) && BreakUtils.breakRestriction(state);
     }
 
     @Override
@@ -159,6 +161,7 @@ public class MossMine extends Module {
                     if (!PlayerUtils.canInteracted(pos)) continue;
                     BlockState state = level.getBlockState(pos);
                     if (state.isAir()) continue;
+                    if (shouldSkipVegetation(state)) continue;
                     if (!BreakUtils.canBreakBlock(pos) || !BreakUtils.breakRestriction(state)) continue;
                     if (state.is(Blocks.MOSS_BLOCK)) {
                         mossInside.add(pos);
@@ -259,6 +262,18 @@ public class MossMine extends Module {
 
     private boolean isWorkPos(BlockPos pos) {
         return LitematicaUtils.inSelection(pos) && super.isPosInConfiguredSelection(pos);
+    }
+
+    private boolean shouldSkipVegetation(BlockState state) {
+        return Configs.MossMine.SKIP_MOSS_VEGETATION.getBooleanValue() && isSkippableVegetation(state);
+    }
+
+    private static boolean isSkippableVegetation(BlockState state) {
+        return state.is(Blocks.MOSS_CARPET)
+                || state.is(Blocks.AZALEA)
+                || state.is(Blocks.FLOWERING_AZALEA)
+                || state.is(Blocks.SHORT_GRASS)
+                || state.is(Blocks.TALL_GRASS);
     }
 
     private boolean isFastBreak(BlockState state) {
@@ -429,8 +444,10 @@ public class MossMine extends Module {
             return;
         }
         if (pos.equals(keptMoss)) return;
+        BlockState currentState = level.getBlockState(pos);
+        if (shouldSkipVegetation(currentState)) return;
         // 安全兜底：没有骨粉时绝不破坏苔藓块
-        if (!hasBoneMeal() && level.getBlockState(pos).is(Blocks.MOSS_BLOCK)) return;
+        if (!hasBoneMeal() && currentState.is(Blocks.MOSS_BLOCK)) return;
 
         int limit = Configs.Break.BREAK_BLOCKS_PER_TICK.getIntegerValue();
         if (limit > 0 && breaksThisTick >= limit) return;

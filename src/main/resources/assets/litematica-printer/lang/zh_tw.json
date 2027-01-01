@@ -174,6 +174,8 @@
   "litematica-printer.config.mossMineStrictBorder.desc": "開啟後，如果某塊苔蘚催熟時可能蔓延到選區外，則跳過催熟該苔蘚方塊；\n關閉後，仍會優先選擇不會蔓延到選區外的苔蘚方塊。",
   "litematica-printer.config.mossMineBreakOthers": "挖掘剩餘方塊",
   "litematica-printer.config.mossMineBreakOthers.desc": "當範圍內沒有可催熟的苔蘚方塊時，自動按常規方式挖掘選區內的剩餘方塊（會保留一塊儲備苔蘚直到沒有其他方塊可挖）。",
+  "litematica-printer.config.mossMineSkipVegetation": "跳過苔蘚伴生植被",
+  "litematica-printer.config.mossMineSkipVegetation.desc": "跳過破壞苔蘚地毯、杜鵑花叢、盛開的杜鵑花叢、草叢和高草叢，改由破壞下方苔蘚方塊自然掉落，避免浪費工具耐久。",
   "litematica-printer.config.mossMineBonemealCooldown": "催熟冷卻",
   "litematica-printer.config.mossMineBonemealCooldown.desc": "對同一塊苔蘚再次使用骨粉前的等待刻數（0 = 無冷卻）。",
   "litematica-printer.config.mossMineAutoPlaceMoss": "孤立深板岩自動補放苔蘚",

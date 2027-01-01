@@ -162,6 +162,8 @@
   "litematica-printer.config.mossMineStrictBorder.desc": "Если включено, не удобрять блок мха, если его распространение может выйти за пределы выделения.",
   "litematica-printer.config.mossMineBreakOthers": "Ломать оставшиеся блоки",
   "litematica-printer.config.mossMineBreakOthers.desc": "Если рядом нет подходящего блока мха, ломать оставшиеся блоки обычным способом.",
+  "litematica-printer.config.mossMineSkipVegetation": "Пропускать растительность мха",
+  "litematica-printer.config.mossMineSkipVegetation.desc": "Не ломать моховой ковёр, азалию, цветущую азалию, траву и высокую траву, чтобы не тратить прочность инструмента.",
   "litematica-printer.config.mossMineBonemealCooldown": "Задержка костной муки",
   "litematica-printer.config.mossMineBonemealCooldown.desc": "Количество тиков ожидания перед повторным удобрением того же блока мха (0 = без задержки).",
   "litematica-printer.config.mossMineAutoPlaceMoss": "Автоустановка мха для глубинного сланца",

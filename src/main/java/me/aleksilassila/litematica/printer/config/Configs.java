@@ -507,8 +507,13 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .defaultValue(true)
                 .build();
 
-        // 无可催熟苔藓时常规挖掘剩余方块
+        // 挖掘剩余方块（无可催熟苔藓时）
         public static final ConfigBoolean BREAK_OTHERS = booleanValue("mossMineBreakOthers")
+                .defaultValue(true)
+                .build();
+
+        // 跳过苔藓地毯、杜鹃花丛、盛开的杜鹃花丛、草丛、高草丛，避免浪费工具耐久
+        public static final ConfigBoolean SKIP_MOSS_VEGETATION = booleanValue("mossMineSkipVegetation")
                 .defaultValue(true)
                 .build();
 
@@ -532,7 +537,7 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
 
         public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
                 ConfigSection.labeled("section.mossMine.basic", ENABLED, MOSS_MINE_SELECTION_TYPE),
-                ConfigSection.labeled("section.mossMine.behavior", STRICT_BORDER, BREAK_OTHERS, BONEMEAL_COOLDOWN, AUTO_PLACE_MOSS, ISOLATED_DEEPSLATE_THRESHOLD)
+                ConfigSection.labeled("section.mossMine.behavior", STRICT_BORDER, BREAK_OTHERS, SKIP_MOSS_VEGETATION, BONEMEAL_COOLDOWN, AUTO_PLACE_MOSS, ISOLATED_DEEPSLATE_THRESHOLD)
         );
 
         public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
