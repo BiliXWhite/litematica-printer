@@ -42,20 +42,23 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * 苔藓挖掘（移植自 LPCTools 的「苔藓盾构」）。
  * <p>
- * 原理：对苔藓块使用骨粉时，会把周围（水平半径至多 3、垂直范围 5 格内）顶部暴露的
- * {@code #moss_replaceable}（石头、深板岩、凝灰岩、泥土等）转化为苔藓块，而苔藓块用锄可以瞬间挖掉。
- * 于是每一刻：
- * <ol>
- *     <li>挖掉选区内可以秒破的方块（苔藓植被等）和除「种子」以外的全部苔藓块；</li>
- *     <li>对「种子」苔藓块使用骨粉，把周围的石头/深板岩继续转化成苔藓。</li>
- * </ol>
- * 额外特性：
+ * 原版苔藓催熟算法（{@code moss_patch_bonemeal} / {@code VegetationPatchFeature}，CaveSurface.FLOOR）：
  * <ul>
- *     <li>只挖掘投影选区内的方块，但允许催熟选区外「可以蔓延进选区」的苔藓块；</li>
- *     <li>挑选种子时在客户端模拟骨粉的最大蔓延范围，优先选择不会把苔藓蔓延到选区外的种子
- *     （「严格边界」开启时，可能蔓延到选区外的种子一律不催熟）；</li>
- *     <li>没有骨粉时停止破坏苔藓块并弹出文字提醒；</li>
- *     <li>发现孤立深板岩数量超过阈值（默认 &gt; 10）且无苔藓可蔓延时，自动在合适位置补放苔藓块。</li>
+ *     <li>条件：目标苔藓块正上方必须为空气；</li>
+ *     <li>水平半径：{@code rx, rz} 各自独立从 {@code UniformInt(1, 2) + 1} 均匀抽取（即 {@code {2, 3}}，各 50%）；</li>
+ *     <li>角落列 {@code |dx| == rx && |dz| == rz} 永不生成；其余边缘列 {@code |dx| == rx || |dz| == rz}
+ *     以 {@code extra_edge_column_chance = 0.75} 的概率生成，内部列 100% 生成；</li>
+ *     <li>垂直搜索：从 {@code seed.above() + (dx, 0, dz)} 出发，先向下穿过空气至多 5 格，再向上穿过非空气至多 5 格，
+ *     若停在空气且下方方块上表面完整（{@code isFaceSturdy(UP)}）且属于 {@code #moss_replaceable}，则转化为苔藓块（深度 1）。</li>
+ * </ul>
+ * 本模块在此基础上实现：
+ * <ul>
+ *     <li>优先挖掘每列 {@code (x, *, z)} 最上方的矿物块，既收集矿物又暴露下方被遮挡的石头/深板岩；</li>
+ *     <li>按上述原版概率分布精确计算每次催熟的「选区内期望新增苔藓数」，开启模拟开关时收益低于阈值则跳过催熟；</li>
+ *     <li>选区边界保护：优先选择选区外蔓延数为 0 的种子（严格边界开启时跳过任何可能蔓延到选区外的种子）；</li>
+ *     <li>允许催熟选区外可蔓延进选区的苔藓块（但绝不破坏选区外任何方块）；</li>
+ *     <li>跳过苔藓地毯/杜鹃花丛/盛开的杜鹃花丛/草丛/高草丛，避免浪费工具耐久；</li>
+ *     <li>没有骨粉时停止破坏苔藓块并弹出文字提醒；孤立深板岩超过阈值且无苔藓可蔓延时自动补放苔藓块。</li>
  * </ul>
  * 该模式完全独立于原有的「挖掘」模式，不修改其任何行为。
  */
@@ -72,6 +75,28 @@ public class MossMine extends Module {
     private static final int MAX_SEED_EVALUATIONS = 64;
     /** 缺少骨粉文字提醒的节流间隔（毫秒）。 */
     private static final long NO_BONEMEAL_NOTICE_INTERVAL_MS = 1500L;
+
+    /**
+     * 原版 {@code moss_patch_bonemeal}（{@code xzRadius=UniformInt(1,2)}，{@code extraEdgeColumnChance=0.75}）
+     * 在 4 种等概率 {@code (rx, rz) ∈ {2,3}²} 组合下的精确列转化概率表，索引为 {@code [|dx|][|dz|]}：
+     * <ul>
+     *     <li>{@code (≤1, ≤1)}: 1.0000（4/4 均为内部列）</li>
+     *     <li>{@code (2, ≤1)} / {@code (≤1, 2)}: 0.8750（2/4 内部 + 2/4 边缘×0.75）</li>
+     *     <li>{@code (2, 2)}: 0.6250（1/4 内部 + 2/4 边缘×0.75 + 1/4 角落×0）</li>
+     *     <li>{@code (3, ≤1)} / {@code (≤1, 3)}: 0.3750（2/4 边缘×0.75 + 2/4 超界×0）</li>
+     *     <li>{@code (3, 2)} / {@code (2, 3)}: 0.1875（1/4 边缘×0.75 + 1/4 角落×0 + 2/4 超界×0）</li>
+     *     <li>{@code (3, 3)}: 0.0000（1/4 角落×0 + 3/4 超界×0）</li>
+     * </ul>
+     */
+    private static final double[][] COLUMN_SPREAD_CHANCE = {
+            {1.0,    1.0,    0.875,  0.375 },
+            {1.0,    1.0,    0.875,  0.375 },
+            {0.875,  0.875,  0.625,  0.1875},
+            {0.375,  0.375,  0.1875, 0.0   }
+    };
+
+    private record SpreadSimulation(double expectedInside, double expectedOutside, int maxInside, int maxOutside) {
+    }
 
     /** 本刻计划催熟的种子（可能位于选区内，也可能位于选区外但可蔓延至选区内）。 */
     @Nullable
@@ -148,22 +173,29 @@ public class MossMine extends Module {
         if (minX > maxX || minY > maxY || minZ > maxZ) return List.of();
 
         Vec3 eye = player.getEyePosition();
+        boolean prioritizeTopOres = Configs.MossMine.PRIORITIZE_TOP_ORES.getBooleanValue();
+        List<BlockPos> topOres = new ArrayList<>();
         List<BlockPos> fast = new ArrayList<>();
         List<BlockPos> mossInside = new ArrayList<>();
         List<BlockPos> others = new ArrayList<>();
         List<BlockPos> deepslates = new ArrayList<>();
+        // 记录在 (x, z) 列中是否已遇到最上方的非空气/非跳过植被方块
+        Set<Long> seenColumns = new HashSet<>();
 
         for (int y = maxY; y >= minY; y--) {
             for (int x = minX; x <= maxX; x++) {
                 for (int z = minZ; z <= maxZ; z++) {
                     BlockPos pos = new BlockPos(x, y, z);
                     if (!isWorkPos(pos)) continue;
-                    if (!PlayerUtils.canInteracted(pos)) continue;
                     BlockState state = level.getBlockState(pos);
-                    if (state.isAir()) continue;
-                    if (shouldSkipVegetation(state)) continue;
+                    if (state.isAir() || shouldSkipVegetation(state)) continue;
+                    boolean firstInColumn = seenColumns.add(columnKey(x, z));
+                    if (!PlayerUtils.canInteracted(pos)) continue;
                     if (!BreakUtils.canBreakBlock(pos) || !BreakUtils.breakRestriction(state)) continue;
-                    if (state.is(Blocks.MOSS_BLOCK)) {
+
+                    if (prioritizeTopOres && firstInColumn && isOreBlock(state) && isColumnTopExposed(pos)) {
+                        topOres.add(pos);
+                    } else if (state.is(Blocks.MOSS_BLOCK)) {
                         mossInside.add(pos);
                     } else if (isFastBreak(state)) {
                         fast.add(pos);
@@ -202,6 +234,7 @@ public class MossMine extends Module {
         Comparator<BlockPos> topDownNearest = Comparator
                 .comparingInt((BlockPos p) -> -p.getY())
                 .thenComparingDouble(p -> distSqr(p, eye));
+        topOres.sort(topDownNearest);
         fast.sort(topDownNearest);
         mossInside.sort(topDownNearest);
         others.sort(topDownNearest);
@@ -216,19 +249,22 @@ public class MossMine extends Module {
                 recordMissingItem(Items.BONE_MEAL);
                 notifyNoBoneMeal();
             }
-            List<BlockPos> result = new ArrayList<>(fast.size() + others.size());
+            List<BlockPos> result = new ArrayList<>(topOres.size() + fast.size() + others.size());
+            result.addAll(topOres);
             result.addAll(fast);
             if (breakOthers) result.addAll(others);
             return result;
         }
 
-        // 规则 3：优先从选区内外的苔藓块中挑选可蔓延进选区的种子
+        // 规则 3 + 模拟评估：从选区内外的苔藓块中挑选可蔓延进选区且收益达标的种子
         BlockPos seed = seedCandidates.isEmpty() ? null : chooseSeed(seedCandidates, eye);
 
-        List<BlockPos> result = new ArrayList<>(fast.size() + mossInside.size() + others.size() + 1);
+        List<BlockPos> result = new ArrayList<>(topOres.size() + fast.size() + mossInside.size() + others.size() + 1);
+        // 顶部矿物块最优先挖掘，暴露下方石头/深板岩给苔藓蔓延
+        result.addAll(topOres);
         result.addAll(fast);
         if (seed != null) {
-            // 有可用的种子：只挖秒破方块与选区内其他苔藓，石头/深板岩交给苔藓转化
+            // 有可用的种子：挖顶部矿物、秒破方块与选区内其他苔藓，其余石头/深板岩交给苔藓转化
             keptMoss = seed;
             for (BlockPos p : mossInside) if (!p.equals(seed)) result.add(p);
             plannedSeed = seed;
@@ -236,7 +272,7 @@ public class MossMine extends Module {
             return result;
         }
 
-        // 规则 2：无苔藓可蔓延，但选区内发现孤立深板岩数量 > 阈值时，自动补放苔藓块
+        // 规则 2：无达标苔藓可蔓延，但选区内发现孤立深板岩数量 > 阈值时，自动补放苔藓块
         if (Configs.MossMine.AUTO_PLACE_MOSS.getBooleanValue() && deepslates.size() > deepslateThreshold) {
             BlockPos placePos = chooseMossPlacePos(deepslates, eye);
             if (placePos != null) {
@@ -252,12 +288,37 @@ public class MossMine extends Module {
         }
 
         // 暂时没有可用种子：保留一块储备苔藓，等普通挖掘暴露出新的可转化方块后再继续催熟
-        boolean hasOtherWork = !fast.isEmpty() || (breakOthers && !others.isEmpty());
+        boolean hasOtherWork = !topOres.isEmpty() || !fast.isEmpty() || (breakOthers && !others.isEmpty());
         BlockPos reserve = hasOtherWork ? chooseReserve(mossInside, eye) : null;
         keptMoss = reserve;
         for (BlockPos p : mossInside) if (!p.equals(reserve)) result.add(p);
         if (breakOthers) result.addAll(others);
         return result;
+    }
+
+    private static long columnKey(int x, int z) {
+        return (((long) x) << 32) | (z & 0xFFFFFFFFL);
+    }
+
+    /**
+     * 检查 {@code pos} 上方在选区内是否不再有非跳过的实体方块（防止扫描盒上界截断导致把埋在下面的矿误判成列顶）。
+     */
+    private boolean isColumnTopExposed(BlockPos pos) {
+        BlockPos above = pos.above();
+        if (!isWorkPos(above)) return true;
+        BlockState aboveState = level.getBlockState(above);
+        return aboveState.isAir() || shouldSkipVegetation(aboveState);
+    }
+
+    private static boolean isOreBlock(BlockState state) {
+        if (state.is(Blocks.ANCIENT_DEBRIS)
+                || state.is(Blocks.RAW_IRON_BLOCK)
+                || state.is(Blocks.RAW_COPPER_BLOCK)
+                || state.is(Blocks.RAW_GOLD_BLOCK)) {
+            return true;
+        }
+        String path = BlockUtils.getKey(state.getBlock()).getPath();
+        return path.endsWith("_ore");
     }
 
     private boolean isWorkPos(BlockPos pos) {
@@ -289,35 +350,47 @@ public class MossMine extends Module {
         return dx * dx + dy * dy + dz * dz;
     }
 
+    private static double getMinExpectedSpread() {
+        return Configs.MossMine.SIMULATE_SPREAD.getBooleanValue()
+                ? Configs.MossMine.MIN_EXPECTED_SPREAD.getDoubleValue()
+                : 0.0;
+    }
+
     /**
-     * 选出最适合催熟的种子（包含选区内和选区外）：顶部为空气，且模拟的最大蔓延范围里有选区内可转化的方块。
-     * 排序：蔓延到选区外的方块数升序 → 选区内可转化数降序 → 选区内优先 → 低处优先 → 近处优先。
+     * 选出最适合催熟的种子（包含选区内和选区外）：顶部为空气，且模拟的蔓延范围里有选区内可新转化的方块。
+     * 开启模拟评估开关时，仅当选区内期望新增转化数 {@code >= 阈值} 时才视为有效种子，避免收益过低浪费骨粉。
+     * 排序：选区外最大蔓延数升序 → 选区内期望转化数降序 → 选区内优先 → 低处优先 → 近处优先。
      */
     @Nullable
     private BlockPos chooseSeed(List<BlockPos> moss, Vec3 eye) {
         boolean strict = Configs.MossMine.STRICT_BORDER.getBooleanValue();
+        boolean simulate = Configs.MossMine.SIMULATE_SPREAD.getBooleanValue();
+        double minExpected = getMinExpectedSpread();
+
         List<BlockPos> candidates = new ArrayList<>(moss);
         candidates.sort(Comparator.comparingInt((BlockPos p) -> p.getY()).thenComparingDouble(p -> distSqr(p, eye)));
 
         BlockPos best = null;
-        int bestInside = 0, bestOutside = Integer.MAX_VALUE;
+        double bestExpectedInside = -1.0;
+        int bestMaxOutside = Integer.MAX_VALUE;
         boolean bestInSelection = false;
         int evaluated = 0;
         for (BlockPos pos : candidates) {
             if (evaluated >= MAX_SEED_EVALUATIONS) break;
             if (!level.getBlockState(pos.above()).isAir()) continue; // 原版：苔藓上方必须是空气才能催熟
             evaluated++;
-            int[] spread = estimateSpread(pos);
-            int inside = spread[0], outside = spread[1];
-            if (inside <= 0) continue;
-            if (strict && outside > 0) continue;
+            SpreadSimulation sim = simulateSpread(pos);
+            if (sim.maxInside <= 0) continue;
+            if (strict && sim.maxOutside > 0) continue;
+            if (simulate && sim.expectedInside < minExpected) continue;
             boolean inSelection = LitematicaUtils.inSelection(pos);
-            if (outside < bestOutside
-                    || (outside == bestOutside && inside > bestInside)
-                    || (outside == bestOutside && inside == bestInside && inSelection && !bestInSelection)) {
+            double score = simulate ? sim.expectedInside : sim.maxInside;
+            if (sim.maxOutside < bestMaxOutside
+                    || (sim.maxOutside == bestMaxOutside && score > bestExpectedInside + 1e-6)
+                    || (sim.maxOutside == bestMaxOutside && Math.abs(score - bestExpectedInside) <= 1e-6 && inSelection && !bestInSelection)) {
                 best = pos;
-                bestInside = inside;
-                bestOutside = outside;
+                bestExpectedInside = score;
+                bestMaxOutside = sim.maxOutside;
                 bestInSelection = inSelection;
             }
         }
@@ -326,11 +399,15 @@ public class MossMine extends Module {
 
     /**
      * 为孤立的深板岩区域挑选一个自动补放苔藓块的位置：
-     * 必须位于选区内、可交互、当前为空/可替换、上方为空气、不与玩家碰撞、有放置支撑面，且放下去后可蔓延到选区内方块。
+     * 必须位于选区内、可交互、当前为空/可替换、上方为空气、不与玩家碰撞、有放置支撑面，
+     * 且放下去后模拟蔓延收益达标并遵守边界策略。
      */
     @Nullable
     private BlockPos chooseMossPlacePos(List<BlockPos> deepslates, Vec3 eye) {
         boolean strict = Configs.MossMine.STRICT_BORDER.getBooleanValue();
+        boolean simulate = Configs.MossMine.SIMULATE_SPREAD.getBooleanValue();
+        double minExpected = getMinExpectedSpread();
+
         Set<BlockPos> checked = new HashSet<>();
         List<BlockPos> candidates = new ArrayList<>();
         Direction[] offsets = {Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
@@ -353,19 +430,21 @@ public class MossMine extends Module {
 
         candidates.sort(Comparator.comparingDouble(p -> distSqr(p, eye)));
         BlockPos best = null;
-        int bestInside = 0, bestOutside = Integer.MAX_VALUE;
+        double bestScore = -1.0;
+        int bestMaxOutside = Integer.MAX_VALUE;
         int evaluated = 0;
         for (BlockPos pos : candidates) {
             if (evaluated >= MAX_SEED_EVALUATIONS) break;
             evaluated++;
-            int[] spread = estimateSpread(pos);
-            int inside = spread[0], outside = spread[1];
-            if (inside <= 0) continue;
-            if (strict && outside > 0) continue;
-            if (outside < bestOutside || (outside == bestOutside && inside > bestInside)) {
+            SpreadSimulation sim = simulateSpread(pos);
+            if (sim.maxInside <= 0) continue;
+            if (strict && sim.maxOutside > 0) continue;
+            if (simulate && sim.expectedInside < minExpected) continue;
+            double score = simulate ? sim.expectedInside : sim.maxInside;
+            if (sim.maxOutside < bestMaxOutside || (sim.maxOutside == bestMaxOutside && score > bestScore + 1e-6)) {
                 best = pos;
-                bestInside = inside;
-                bestOutside = outside;
+                bestScore = score;
+                bestMaxOutside = sim.maxOutside;
             }
         }
         return best;
@@ -397,19 +476,26 @@ public class MossMine extends Module {
     }
 
     /**
-     * 在客户端模拟骨粉苔藓地毯（VegetationPatchFeature，地面模式）在最大半径下会转化的方块。
-     *
-     * @return {选区内会被转化的方块数, 选区外会被转化的方块数}
+     * 按原版 {@code moss_patch_bonemeal}（{@code VegetationPatchFeature}）算法精确模拟单次骨粉催熟效果：
+     * <ul>
+     *     <li>按各列的精确转化概率 {@link #COLUMN_SPREAD_CHANCE} 累加选区内/外的期望新增苔藓数；</li>
+     *     <li>排除本来就是 {@link Blocks#MOSS_BLOCK} 的方块，只统计真正新转化出来的苔藓收益；</li>
+     *     <li>同时统计最大可能波及数（用于严格边界判定，确保选区外波及概率为 0）。</li>
+     * </ul>
      */
-    private int[] estimateSpread(BlockPos seed) {
-        int inside = 0, outside = 0;
+    private SpreadSimulation simulateSpread(BlockPos seed) {
+        double expectedInside = 0.0, expectedOutside = 0.0;
+        int maxInside = 0, maxOutside = 0;
         BlockPos origin = seed.above();
         for (int dx = -SPREAD_RADIUS; dx <= SPREAD_RADIUS; dx++) {
+            int ax = Math.abs(dx);
             for (int dz = -SPREAD_RADIUS; dz <= SPREAD_RADIUS; dz++) {
-                // 角落列永远不会被处理
-                if (Math.abs(dx) == SPREAD_RADIUS && Math.abs(dz) == SPREAD_RADIUS) continue;
+                int az = Math.abs(dz);
+                double chance = COLUMN_SPREAD_CHANCE[ax][az];
+                if (chance <= 0.0) continue; // ( ±3, ±3 ) 永不处理
+
                 BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(origin.getX() + dx, origin.getY(), origin.getZ() + dz);
-                // 向下穿过空气，再向上穿过非空气，找到「上方为空气」的地面
+                // 原版逻辑：先沿 CaveSurface.FLOOR (DOWN) 穿过空气至多 5 格，再向上穿过非空气至多 5 格
                 for (int k = 0; k < SPREAD_VERTICAL_RANGE && level.getBlockState(cursor).isAir(); k++) {
                     cursor.move(Direction.DOWN);
                 }
@@ -421,14 +507,19 @@ public class MossMine extends Module {
                 BlockState floorState = level.getBlockState(floor);
                 if (!floorState.isFaceSturdy(level, floor, Direction.UP)) continue;
                 if (!floorState.is(BlockTags.MOSS_REPLACEABLE)) continue;
+                // 本来就是苔藓块的列不会带来新增转化收益，也不会破坏选区外非苔藓方块
+                if (floorState.is(Blocks.MOSS_BLOCK)) continue;
+
                 if (LitematicaUtils.inSelection(floor)) {
-                    inside++;
+                    maxInside++;
+                    expectedInside += chance;
                 } else {
-                    outside++;
+                    maxOutside++;
+                    expectedOutside += chance;
                 }
             }
         }
-        return new int[]{inside, outside};
+        return new SpreadSimulation(expectedInside, expectedOutside, maxInside, maxOutside);
     }
 
     // ===================== 执行 =====================

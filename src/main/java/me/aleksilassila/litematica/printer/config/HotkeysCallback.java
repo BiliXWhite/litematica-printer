@@ -70,6 +70,7 @@ public class HotkeysCallback {
         Configs.Mine.EXCAVATE_LIMITER.setValueChangeCallback(b -> ConfigUi.refresh());
         Configs.Mine.EXCAVATE_LIMIT.setValueChangeCallback(b -> ConfigUi.refresh());
         Configs.MossMine.AUTO_PLACE_MOSS.setValueChangeCallback(b -> ConfigUi.refresh());
+        Configs.MossMine.SIMULATE_SPREAD.setValueChangeCallback(b -> ConfigUi.refresh());
         Configs.Fill.FILL_BLOCK_MODE.setValueChangeCallback(b -> ConfigUi.refresh());
         Configs.Core.LAG_CHECK.setValueChangeCallback(b -> ConfigUi.refresh());
     }

@@ -517,6 +517,23 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
                 .defaultValue(true)
                 .build();
 
+        // 优先挖掘每列(x, z)最上方的矿物块，暴露下方可转化石头/深板岩
+        public static final ConfigBoolean PRIORITIZE_TOP_ORES = booleanValue("mossMinePrioritizeTopOres")
+                .defaultValue(true)
+                .build();
+
+        // 模拟苔藓蔓延评估开关：按原版算法估算期望转化数量，收益过低时不催熟/不补放
+        public static final ConfigBoolean SIMULATE_SPREAD = booleanValue("mossMineSimulateSpread")
+                .defaultValue(true)
+                .build();
+
+        // 模拟蔓延的最小期望转化方块数阈值（低于该值认为收益过低，不催熟）
+        public static final ConfigDouble MIN_EXPECTED_SPREAD = floatValue("mossMineMinExpectedSpread")
+                .defaultValue(4.0)
+                .range(1.0, 25.0)
+                .setVisible(SIMULATE_SPREAD::getBooleanValue)
+                .build();
+
         // 催熟冷却（tick）
         public static final ConfigInteger BONEMEAL_COOLDOWN = integerValue("mossMineBonemealCooldown")
                 .defaultValue(2)
@@ -537,7 +554,7 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
 
         public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
                 ConfigSection.labeled("section.mossMine.basic", ENABLED, MOSS_MINE_SELECTION_TYPE),
-                ConfigSection.labeled("section.mossMine.behavior", STRICT_BORDER, BREAK_OTHERS, SKIP_MOSS_VEGETATION, BONEMEAL_COOLDOWN, AUTO_PLACE_MOSS, ISOLATED_DEEPSLATE_THRESHOLD)
+                ConfigSection.labeled("section.mossMine.behavior", STRICT_BORDER, BREAK_OTHERS, SKIP_MOSS_VEGETATION, PRIORITIZE_TOP_ORES, SIMULATE_SPREAD, MIN_EXPECTED_SPREAD, BONEMEAL_COOLDOWN, AUTO_PLACE_MOSS, ISOLATED_DEEPSLATE_THRESHOLD)
         );
 
         public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
