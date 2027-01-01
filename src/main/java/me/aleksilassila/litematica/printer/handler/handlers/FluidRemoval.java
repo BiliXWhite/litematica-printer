@@ -12,6 +12,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
 import java.util.ArrayList;
@@ -75,25 +77,32 @@ public class FluidRemoval extends Module {
         return !fillItems.isEmpty() && !fluidBlocks.isEmpty();
     }
 
+    private boolean isTargetFluidBlock(BlockState state) {
+        FluidState fluidState = state.getFluidState();
+        if (!fluids.contains(fluidState.getType())) {
+            return false;
+        }
+        if (!Configs.Fluid.FILL_FLOWING_FLUID.getBooleanValue() && !fluidState.isSource()) {
+            return false;
+        }
+        // 只处理可被方块直接替换的流体（如水、岩浆、海草等），跳过含水活板门/半砖等不可替换的含水方块，
+        // 避免排流体反复放置失败并上冷却，导致挖掘模式无法破坏含水活板门（#165）
+        return state.getBlock() instanceof LiquidBlock || BlockUtils.isReplaceable(state);
+    }
+
     @Override
     public boolean canProcessPos(BlockPos pos) {
-        FluidState fluidState = level.getBlockState(pos).getFluidState();
-        return fluids.contains(fluidState.getType());
+        return isTargetFluidBlock(level.getBlockState(pos));
     }
 
     @Override
     public boolean isCorrectBlock(BlockPos pos) {
-        FluidState fluidState = level.getBlockState(pos).getFluidState();
-        return !fluids.contains(fluidState.getType());
+        return !isTargetFluidBlock(level.getBlockState(pos));
     }
 
     @Override
     protected void executeIteration(BlockPos blockPos, AtomicReference<Boolean> skipIteration) {
-        FluidState fluidState = level.getBlockState(blockPos).getFluidState();
-        if (fluids.contains(fluidState.getType())) {
-            if (!Configs.Fluid.FILL_FLOWING_FLUID.getBooleanValue() && !fluidState.isSource()) {
-                return;
-            }
+        if (isTargetFluidBlock(level.getBlockState(blockPos))) {
             if (!InventoryUtils.switchToItems(player, fillItems.toArray(new Item[0]))) {
                 if (!fillItems.isEmpty() && fillItems.get(0) != null) {
                     MissingMaterialTracker.getInstance().recordMissing(fillItems.get(0),

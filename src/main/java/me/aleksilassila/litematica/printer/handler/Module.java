@@ -343,6 +343,8 @@ public abstract class Module extends ConfigUtils implements ScanTarget {
         PrinterBox currentBox = iteratorManager.getBox();
         if (currentBox == null) return null;
         if (needSchematic && SchematicWorldHandler.getSchematicWorld() == null) return null;
+        // 远离选区或切换维度后跳过后台搜索，避免工作线程持续空转导致卡顿/未响应（#176）
+        if (needsAreaCheck() && !isPlayerRangeInWorkArea()) return null;
 
         return new SearchSpec(
                 id,
