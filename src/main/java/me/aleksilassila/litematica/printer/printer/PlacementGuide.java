@@ -17,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -676,17 +677,23 @@ public class PlacementGuide {
                 Identifier blockId1 = BlockUtils.getKey(block);
                 if (blockId1.toString().contains("coral")) {
                     boolean isLiveCoral = !blockId1.toString().contains("dead_");
+                    boolean isBlock = blockId1.toString().contains("block");
 
-                    // 活珊瑚需要水环境：当前位置是水，或相邻有含水方块
-                    // 否则即使没开启 SKIP_WATERLOGGED_BLOCK 也不放
+                    // 活珊瑚需要水环境，否则即使没开启 SKIP_WATERLOGGED_BLOCK 也不放（#162）：
+                    // - 珊瑚块：自身或相邻六面任意存在水流体（水源、流动水、含水方块等）即可存活
+                    // - 珊瑚/珊瑚扇/墙上的珊瑚扇：必须放置在水中（水源或含水状态）才能存活
                     if (isLiveCoral) {
                         boolean hasWater = BlockUtils.isWaterSource(ctx.currentState)
                                 || BlockUtils.isWaterlogged(ctx.currentState);
-                        if (!hasWater) {
-                            for (Direction dir : Direction.values()) {
-                                if (BlockUtils.isWaterlogged(ctx.level.getBlockState(ctx.blockPos.relative(dir)))) {
-                                    hasWater = true;
-                                    break;
+                        if (isBlock && !hasWater) {
+                            if (ctx.currentState.getFluidState().is(FluidTags.WATER)) {
+                                hasWater = true;
+                            } else {
+                                for (Direction dir : Direction.values()) {
+                                    if (ctx.level.getBlockState(ctx.blockPos.relative(dir)).getFluidState().is(FluidTags.WATER)) {
+                                        hasWater = true;
+                                        break;
+                                    }
                                 }
                             }
                         }
@@ -696,7 +703,6 @@ public class PlacementGuide {
                     }
 
                     Identifier blockId2 = of(blockId1.toString().replace("dead_", ""));
-                    boolean isBlock = blockId1.toString().contains("block");
                     List<Item> items = new ArrayList<>();
                     items.add(block.asItem());
                     if (Configs.Print.REPLACE_CORAL.getBooleanValue()) {

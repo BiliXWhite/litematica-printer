@@ -2,7 +2,10 @@ package me.aleksilassila.litematica.printer.mixin.printer.mc;
 
 import me.aleksilassila.litematica.printer.I18n;
 import me.aleksilassila.litematica.printer.config.Configs;
+import me.aleksilassila.litematica.printer.handler.Module;
+import me.aleksilassila.litematica.printer.handler.ModuleManager;
 import me.aleksilassila.litematica.printer.printer.ActionManager;
+import me.aleksilassila.litematica.printer.printer.BlockPosCooldownManager;
 import me.aleksilassila.litematica.printer.utils.BreakUtils;
 import me.aleksilassila.litematica.printer.utils.ConfigUtils;
 import me.aleksilassila.litematica.printer.utils.LitematicaUtils;
@@ -52,18 +55,22 @@ public abstract class MixinClientPacketListener {
     private void onRespawnEnd(ClientboundRespawnPacket packet, CallbackInfo ci) {
         ResourceKey<Level> fromDimension = litematica_printer$dimensionBeforeRespawn;
         litematica_printer$dimensionBeforeRespawn = null;
-        // 与死亡自动关闭共用「自动关闭打印机」开关与提示
-        if (fromDimension == null
-                || !Configs.Core.AUTO_DISABLE_PRINTER.getBooleanValue()
-                || !Configs.Core.WORK_SWITCH.getBooleanValue()) {
-            return;
-        }
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || fromDimension.equals(level.dimension())) return;
-        // 维度切换：丢弃旧维度残留的待执行放置，避免切换到新维度后误放
+        if (fromDimension == null || level == null || fromDimension.equals(level.dimension())) return;
+
+        // 维度切换：无论是否开启自动关闭，都必须清空旧维度残留的动作队列、挖掘状态、冷却和异步扫描状态（#176）
         ActionManager.INSTANCE.clearQueue();
-        MessageUtils.setOverlayMessage(I18n.AUTO_DISABLE_NOTICE.getName());
-        Configs.Core.WORK_SWITCH.setBooleanValue(false);
+        BreakUtils.INSTANCE.clear();
+        BlockPosCooldownManager.INSTANCE.clearAllCooldowns();
+        for (Module module : ModuleManager.VALUES) {
+            module.resetScanState();
+        }
+
+        // 与死亡自动关闭共用「自动关闭打印机」开关与提示
+        if (Configs.Core.AUTO_DISABLE_PRINTER.getBooleanValue() && Configs.Core.WORK_SWITCH.getBooleanValue()) {
+            MessageUtils.setOverlayMessage(I18n.AUTO_DISABLE_NOTICE.getName());
+            Configs.Core.WORK_SWITCH.setBooleanValue(false);
+        }
     }
 
     @Inject(method = "handleContainerContent", at = @At("RETURN"))

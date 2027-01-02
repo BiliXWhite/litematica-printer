@@ -22,6 +22,7 @@ public class HotkeysCallback {
             var modes = new fi.dy.masa.malilib.config.options.ConfigBooleanHotkeyed[]{
                     Configs.Print.ENABLED,
                     Configs.Mine.ENABLED,
+                    Configs.MossMine.ENABLED,
                     Configs.Fill.ENABLED,
                     Configs.Fluid.ENABLED,
                     Configs.Bedrock.ENABLED
@@ -44,6 +45,7 @@ public class HotkeysCallback {
             if (keybind.isKeybindHeld()) {
                 Configs.Print.ENABLED.setBooleanValue(false);
                 Configs.Mine.ENABLED.setBooleanValue(false);
+                Configs.MossMine.ENABLED.setBooleanValue(false);
                 Configs.Fill.ENABLED.setBooleanValue(false);
                 Configs.Fluid.ENABLED.setBooleanValue(false);
                 Configs.Bedrock.ENABLED.setBooleanValue(false);
@@ -67,6 +69,8 @@ public class HotkeysCallback {
         Configs.Break.BREAK_LIMIT.setValueChangeCallback(b -> ConfigUi.refresh());
         Configs.Mine.EXCAVATE_LIMITER.setValueChangeCallback(b -> ConfigUi.refresh());
         Configs.Mine.EXCAVATE_LIMIT.setValueChangeCallback(b -> ConfigUi.refresh());
+        Configs.MossMine.AUTO_PLACE_MOSS.setValueChangeCallback(b -> ConfigUi.refresh());
+        Configs.MossMine.SIMULATE_SPREAD.setValueChangeCallback(b -> ConfigUi.refresh());
         Configs.Fill.FILL_BLOCK_MODE.setValueChangeCallback(b -> ConfigUi.refresh());
         Configs.Core.LAG_CHECK.setValueChangeCallback(b -> ConfigUi.refresh());
     }

@@ -27,6 +27,7 @@ public class ModuleManager {
     public static final Print PRINT = new Print();
     public static final Fill FILL = new Fill();
     public static final Mine MINE = new Mine();
+    public static final MossMine MOSS_MINE = new MossMine();
     public static final FluidRemoval FLUID_REMOVAL = new FluidRemoval();
     public static final Bedrock BEDROCK = new Bedrock();
 
@@ -37,7 +38,7 @@ public class ModuleManager {
     private static long currentHandlerTime;
 
     public static final ImmutableList<Module> VALUES = ImmutableList.of(
-            GUI, PRINT, FILL, FLUID_REMOVAL, MINE, BEDROCK
+            GUI, PRINT, FILL, FLUID_REMOVAL, MINE, MOSS_MINE, BEDROCK
     );
 
     private static boolean lastPrinterEnabled = false;

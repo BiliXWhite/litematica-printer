@@ -126,16 +126,20 @@ public class BreakUtils {
         return inQueue(ctx.blockPos);
     }
 
+    public void clear() {
+        if (!breakQueue.isEmpty()) {
+            breakQueue.clear();
+            breakSet.clear();
+        }
+        if (breakPos != null) {
+            breakPos = null;
+        }
+        this.selectionValidity = null;
+    }
+
     public void preprocess() {
         if (!ConfigUtils.isPrinterEnable()) {
-            if (!breakQueue.isEmpty()) {
-                breakQueue.clear();
-                breakSet.clear();
-            }
-            if (breakPos != null) {
-                breakPos = null;
-            }
-            this.selectionValidity = null;
+            clear();
         }
     }
 

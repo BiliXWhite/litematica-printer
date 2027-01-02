@@ -55,6 +55,7 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
         optionSet.addAll(Hotkeys.OPTIONS);
         optionSet.addAll(Print.OPTIONS);
         optionSet.addAll(Mine.OPTIONS);
+        optionSet.addAll(MossMine.OPTIONS);
         optionSet.addAll(Fill.OPTIONS);
         optionSet.addAll(Fluid.OPTIONS);
         optionSet.addAll(Bedrock.OPTIONS);
@@ -485,6 +486,75 @@ public class Configs extends ConfigBuilders implements IConfigHandler {
         public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
                 ConfigSection.labeled("section.mine.basic", ENABLED, MINE_SELECTION_TYPE),
                 ConfigSection.labeled("section.mine.limits", EXCAVATE_LIMITER, EXCAVATE_LIMIT, EXCAVATE_WHITELIST, EXCAVATE_BLACKLIST)
+        );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
+    }
+
+    public static class MossMine {
+        // 启用苔藓挖掘
+        public static final ConfigBooleanHotkeyed ENABLED = booleanHotkey("mossMineEnabled")
+                .defaultValue(false)
+                .build();
+
+        // 选区类型
+        public static final ConfigOptionList MOSS_MINE_SELECTION_TYPE = optionList("mossMineSelectionType")
+                .defaultValue(SelectionType.LITEMATICA_SELECTION)
+                .build();
+
+        // 严格选区边界：若苔藓催熟可能蔓延到选区外则不催熟
+        public static final ConfigBoolean STRICT_BORDER = booleanValue("mossMineStrictBorder")
+                .defaultValue(true)
+                .build();
+
+        // 挖掘剩余方块（无可催熟苔藓时）
+        public static final ConfigBoolean BREAK_OTHERS = booleanValue("mossMineBreakOthers")
+                .defaultValue(true)
+                .build();
+
+        // 跳过苔藓地毯、杜鹃花丛、盛开的杜鹃花丛、草丛、高草丛，避免浪费工具耐久
+        public static final ConfigBoolean SKIP_MOSS_VEGETATION = booleanValue("mossMineSkipVegetation")
+                .defaultValue(true)
+                .build();
+
+        // 优先挖掘每列(x, z)最上方的矿物块，暴露下方可转化石头/深板岩
+        public static final ConfigBoolean PRIORITIZE_TOP_ORES = booleanValue("mossMinePrioritizeTopOres")
+                .defaultValue(true)
+                .build();
+
+        // 模拟苔藓蔓延评估开关：按原版算法估算期望转化数量，收益过低时不催熟/不补放
+        public static final ConfigBoolean SIMULATE_SPREAD = booleanValue("mossMineSimulateSpread")
+                .defaultValue(true)
+                .build();
+
+        // 模拟蔓延的最小期望转化方块数阈值（低于该值认为收益过低，不催熟）
+        public static final ConfigDouble MIN_EXPECTED_SPREAD = floatValue("mossMineMinExpectedSpread")
+                .defaultValue(4.0)
+                .range(1.0, 25.0)
+                .setVisible(SIMULATE_SPREAD::getBooleanValue)
+                .build();
+
+        // 催熟冷却（tick）
+        public static final ConfigInteger BONEMEAL_COOLDOWN = integerValue("mossMineBonemealCooldown")
+                .defaultValue(2)
+                .range(0, 40)
+                .build();
+
+        // 孤立深板岩自动补放苔藓块
+        public static final ConfigBoolean AUTO_PLACE_MOSS = booleanValue("mossMineAutoPlaceMoss")
+                .defaultValue(true)
+                .build();
+
+        // 触发自动补放苔藓块的孤立深板岩数量阈值（大于该值时触发）
+        public static final ConfigInteger ISOLATED_DEEPSLATE_THRESHOLD = integerValue("mossMineIsolatedDeepslateThreshold")
+                .defaultValue(10)
+                .range(1, 64)
+                .setVisible(AUTO_PLACE_MOSS::getBooleanValue)
+                .build();
+
+        public static final ImmutableList<ConfigSection> SECTIONS = ImmutableList.of(
+                ConfigSection.labeled("section.mossMine.basic", ENABLED, MOSS_MINE_SELECTION_TYPE),
+                ConfigSection.labeled("section.mossMine.behavior", STRICT_BORDER, BREAK_OTHERS, SKIP_MOSS_VEGETATION, PRIORITIZE_TOP_ORES, SIMULATE_SPREAD, MIN_EXPECTED_SPREAD, BONEMEAL_COOLDOWN, AUTO_PLACE_MOSS, ISOLATED_DEEPSLATE_THRESHOLD)
         );
 
         public static final ImmutableList<IConfigBase> OPTIONS = ConfigSection.flatten(SECTIONS);
